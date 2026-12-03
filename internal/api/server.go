@@ -78,7 +78,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/admin/history", s.requireAdmin(s.handleAdminHistory))
 
 	if s.StaticDir != "" {
-		fs := http.FileServer(http.Dir(s.StaticDir))
+		staticSubdir := s.StaticDir + "/static"
+		fs := http.FileServer(http.Dir(staticSubdir))
 		mux.Handle("GET /static/", http.StripPrefix("/static/", fs))
 		mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path != "/" {
