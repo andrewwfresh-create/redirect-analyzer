@@ -326,6 +326,7 @@ func (s *Server) handleBlacklistCreate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, models.APIError{Code: "STORAGE_ERROR", Message: "не вдалося додати правило"})
 		return
 	}
+	s.Engine.CloseIdleConnections()
 	_ = s.Store.WriteAudit(r.Context(), sess.UserID, extractClientIP(r), "BLACKLIST_ADD", entry, "OK", "type="+entryType)
 	writeJSON(w, http.StatusCreated, rule)
 }

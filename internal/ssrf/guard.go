@@ -30,6 +30,14 @@ type BlacklistProvider interface {
 // DialFunc matches net.Dialer.DialContext signature.
 type DialFunc func(ctx context.Context, network, address string) (net.Conn, error)
 
+type ipCallbackKey struct{}
+
+// WithIPCallback attaches a request-scoped callback to record the verified resolved IP
+// safely across concurrent requests sharing a pooled http.Transport.
+func WithIPCallback(ctx context.Context, fn func(host string, ip net.IP)) context.Context {
+	return context.WithValue(ctx, ipCallbackKey{}, fn)
+}
+
 // Guard enforces transport-level SSRF and blacklist controls (FR-04, NFR-03, ADR-001, E-1).
 type Guard struct {
 	Resolver        Resolver
@@ -183,7 +191,9 @@ func (g *Guard) SafeDialContext(ctx context.Context, network, addr string) (net.
 		return nil, err
 	}
 
-	if g.OnIPResolved != nil {
+	if fn, ok := ctx.Value(ipCallbackKey{}).(func(string, net.IP)); ok && fn != nil {
+		fn(host, selectedIP)
+	} else if g.OnIPResolved != nil {
 		g.OnIPResolved(host, selectedIP)
 	}
 

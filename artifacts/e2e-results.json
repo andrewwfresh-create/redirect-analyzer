@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-03T17:28:24.053052+00:00",
+  "timestamp": "2026-12-03T17:34:00.290142+00:00",
   "app_url": "http://127.0.0.1:18080",
   "mock_url": "http://127.0.0.1:18081",
   "total": 5,
@@ -10,13 +10,13 @@
       "id": "TC-E01",
       "title": "Головний користувацький шлях: вхід -> трасування 5 хопів -> Canvas -> історія",
       "passed": true,
-      "detail": "status='Аналіз завершено: OK — http://127.0.0.1:18081/chain/4 (5 хопів, 3 мс)', canvas={'height': 225, 'nonWhitePixels': 92718, 'width': 1106}, history_rows=1, screenshot=C:\\Users\\andre\\Desktop\\Projects\\Lab\\Основи програмування захищених інформаційних систем\\redirect-analyzer\\artifacts\\e2e_canvas_graph.png"
+      "detail": "status='Аналіз завершено: OK — http://127.0.0.1:18081/chain/4 (5 хопів, 1 мс)', canvas={'height': 225, 'nonWhitePixels': 92709, 'width': 1106}, history_rows=1, screenshot=C:\\Users\\andre\\Desktop\\Projects\\Lab\\Основи програмування захищених інформаційних систем\\redirect-analyzer\\artifacts\\e2e_canvas_graph.png"
     },
     {
       "id": "TC-E02",
       "title": "Виявлення циклічного перенаправлення через вебінтерфейс (UC-02 / FR-05)",
       "passed": true,
-      "detail": "status='Аналіз завершено: LOOP_DETECTED — http://127.0.0.1:18081/loop/a (2 хопів, 1 мс)', history_rows=2"
+      "detail": "status='Аналіз завершено: LOOP_DETECTED — http://127.0.0.1:18081/loop/a (2 хопів, 0 мс)', history_rows=2"
     },
     {
       "id": "TC-E03",

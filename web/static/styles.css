@@ -81,6 +81,11 @@ input, select {
   border-radius: 4px;
   padding: 8px;
 }
+.canvas-wrap canvas {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
 .table-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }

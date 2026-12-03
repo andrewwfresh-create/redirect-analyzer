@@ -95,8 +95,11 @@ try {
         $env:MOCK_URL = "http://127.0.0.1:$MockPort"
         $env:MODE = $run.Mode
 
+        $prevEAP = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
         & $K6Path run --summary-export "$summaryOut" tests/load/k6_analyze.js 2>&1 | Tee-Object -FilePath $consoleOut
         $k6Exit = $LASTEXITCODE
+        $ErrorActionPreference = $prevEAP
         if ($k6Exit -ne 0) { $overallFailed = $true }
 
         $procSnap = Get-Process -Id $ServerProc.Id -ErrorAction SilentlyContinue

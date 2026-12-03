@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptrace"
 	"net/url"
 	"regexp"
 	"strings"
@@ -45,6 +46,9 @@ type Engine struct {
 	// TLSInspectSkipVerify enables inspecting self-signed target certificates on test stands.
 	// NOTE: In baseline v1.0 this defaults to true (intentionally audited in Lab 11 SAST gosec G402).
 	TLSInspectSkipVerify bool
+
+	trOnce    sync.Once
+	transport *http.Transport
 }
 
 // NewEngine creates a RedirectEngine backed by the provided SSRFGuard.
@@ -52,6 +56,30 @@ func NewEngine(guard *ssrf.Guard) *Engine {
 	return &Engine{
 		Guard:                guard,
 		TLSInspectSkipVerify: true, // Baseline setting before Lab 11 security hardening
+	}
+}
+
+func (e *Engine) getTransport() *http.Transport {
+	e.trOnce.Do(func() {
+		e.transport = &http.Transport{
+			DialContext:         e.Guard.SafeDialContext,
+			TLSHandshakeTimeout: 3 * time.Second,
+			MaxIdleConns:        128,
+			MaxIdleConnsPerHost: 64,
+			IdleConnTimeout:     15 * time.Second,
+			DisableKeepAlives:   false,
+			TLSClientConfig: &tls.Config{
+				InsecureSkipVerify: e.TLSInspectSkipVerify,
+			},
+		}
+	})
+	return e.transport
+}
+
+// CloseIdleConnections drops pooled idle sockets (called when dynamic blacklist rules change).
+func (e *Engine) CloseIdleConnections() {
+	if e.transport != nil {
+		e.transport.CloseIdleConnections()
 	}
 }
 
@@ -95,32 +123,9 @@ func (e *Engine) Trace(ctx context.Context, startURL string, opts Options) (*mod
 	var ipMu sync.Mutex
 	var lastResolvedIP string
 
-	// Clone guard wrapper per Trace to capture resolved IP thread-safely without data races.
-	traceGuard := &ssrf.Guard{
-		Resolver:           e.Guard.Resolver,
-		Blacklist:          e.Guard.Blacklist,
-		DialTimeout:        hopTimeout,
-		BaseDialContext:    e.Guard.BaseDialContext,
-		AllowedTestTargets: e.Guard.AllowedTestTargets,
-		OnIPResolved: func(_ string, ip net.IP) {
-			ipMu.Lock()
-			lastResolvedIP = ip.String()
-			ipMu.Unlock()
-		},
-	}
-
-	transport := &http.Transport{
-		DialContext:         traceGuard.SafeDialContext,
-		TLSHandshakeTimeout: hopTimeout,
-		DisableKeepAlives:   true,
-		TLSClientConfig: &tls.Config{
-			InsecureSkipVerify: e.TLSInspectSkipVerify,
-		},
-	}
-	defer transport.CloseIdleConnections()
-
+	// Reuse pooled transport (fixes DEF-03 ephemeral TCP port exhaustion under 50 VUs)
 	client := &http.Client{
-		Transport: transport,
+		Transport: e.getTransport(),
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -148,6 +153,24 @@ func (e *Engine) Trace(ctx context.Context, startURL string, opts Options) (*mod
 		ipMu.Unlock()
 
 		hopCtx, cancelHop := context.WithTimeout(chainCtx, hopTimeout)
+		hopCtx = ssrf.WithIPCallback(hopCtx, func(_ string, ip net.IP) {
+			ipMu.Lock()
+			lastResolvedIP = ip.String()
+			ipMu.Unlock()
+		})
+		hopCtx = httptrace.WithClientTrace(hopCtx, &httptrace.ClientTrace{
+			GotConn: func(info httptrace.GotConnInfo) {
+				if info.Conn != nil && info.Conn.RemoteAddr() != nil {
+					if h, _, err := net.SplitHostPort(info.Conn.RemoteAddr().String()); err == nil {
+						ipMu.Lock()
+						if lastResolvedIP == "" {
+							lastResolvedIP = h
+						}
+						ipMu.Unlock()
+					}
+				}
+			},
+		})
 		req, err := http.NewRequestWithContext(hopCtx, http.MethodGet, currentURL.String(), nil)
 		if err != nil {
 			cancelHop()
