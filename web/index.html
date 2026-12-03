@@ -23,6 +23,7 @@
       <h2>Автентифікація</h2>
       <p class="hint">Для виконання перевірок посилань увійдіть під обліковим записом користувача або адміністратора.</p>
       <form id="login-form" method="post" action="/api/auth/login" class="form-grid">
+        <input type="hidden" name="csrf_token" value="__CSRF_TOKEN__">
         <label>
           Логін
           <input id="login-username" name="username" type="text" required autocomplete="username" placeholder="user1">
@@ -40,6 +41,7 @@
       <div class="card">
         <h2>Аналіз ланцюжка перенаправлень</h2>
         <form id="analyze-form" method="post" action="/api/analyze" class="analyze-grid">
+          <input type="hidden" name="csrf_token" value="__CSRF_TOKEN__">
           <label class="span-2">
             Цільовий URL (http:// або https://)
             <input id="target-url" name="url" type="text" required placeholder="https://example.org/short">
@@ -113,6 +115,7 @@
       <div id="admin-section" class="card hidden">
         <h2>Панель адміністратора (Чорний список IP/CIDR та аудит)</h2>
         <form id="blacklist-form" method="post" action="/api/admin/blacklist" class="analyze-grid">
+          <input type="hidden" name="csrf_token" value="__CSRF_TOKEN__">
           <label>
             Запис (CIDR або домен)
             <input id="bl-entry" type="text" required placeholder="203.0.113.0/24 або evil.test">

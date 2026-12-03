@@ -64,6 +64,7 @@ func TestSecurityRegression_CookieFlagsHeadersAndStaticDir(t *testing.T) {
 	// 1. Check login Set-Cookie has HttpOnly and SameSite=Lax
 	body, _ := json.Marshal(map[string]string{"username": "user1", "password": "UserPass123!"})
 	loginReq := httptest.NewRequest(http.MethodPost, "/api/auth/login", bytes.NewReader(body))
+	loginReq.Header.Set("Content-Type", "application/json")
 	loginRec := httptest.NewRecorder()
 	h.ServeHTTP(loginRec, loginReq)
 	if loginRec.Code != http.StatusOK {
@@ -125,5 +126,54 @@ func TestSecurityRegression_CookieFlagsHeadersAndStaticDir(t *testing.T) {
 	h.ServeHTTP(jsRec, jsReq)
 	if jsRec.Code != http.StatusOK {
 		t.Fatalf("GET /static/app.js returned %d; want 200", jsRec.Code)
+	}
+}
+
+// TestSecurityRegression_CSRFProtection verifies Lab 11 iteration-2 fix for ZAP 10202 (CWE-352).
+func TestSecurityRegression_CSRFProtection(t *testing.T) {
+	env := setupIntegrationEnv(t)
+	env.srv.StaticDir = filepath.Join("..", "..", "web")
+	h := env.srv.Handler()
+
+	// 1. Cross-site Sec-Fetch-Site blocked with 403
+	req1 := httptest.NewRequest(http.MethodPost, "/api/analyze", bytes.NewReader([]byte(`{"url":"https://example.org"}`)))
+	req1.Header.Set("Content-Type", "application/json")
+	req1.Header.Set("Authorization", "Bearer "+env.user1Tok)
+	req1.Header.Set("Sec-Fetch-Site", "cross-site")
+	rec1 := httptest.NewRecorder()
+	h.ServeHTTP(rec1, req1)
+	if rec1.Code != http.StatusForbidden {
+		t.Fatalf("regression ZAP-10202: cross-site POST got %d; want 403", rec1.Code)
+	}
+
+	// 2. Mismatched Origin header blocked with 403
+	req2 := httptest.NewRequest(http.MethodPost, "/api/analyze", bytes.NewReader([]byte(`{"url":"https://example.org"}`)))
+	req2.Host = "127.0.0.1:18180"
+	req2.Header.Set("Content-Type", "application/json")
+	req2.Header.Set("Authorization", "Bearer "+env.user1Tok)
+	req2.Header.Set("Origin", "https://evil.example")
+	rec2 := httptest.NewRecorder()
+	h.ServeHTTP(rec2, req2)
+	if rec2.Code != http.StatusForbidden {
+		t.Fatalf("regression ZAP-10202: cross-origin POST got %d; want 403", rec2.Code)
+	}
+
+	// 3. Plain HTML form Content-Type rejected with 415 Unsupported Media Type
+	req3 := httptest.NewRequest(http.MethodPost, "/api/analyze", bytes.NewReader([]byte("url=https://example.org")))
+	req3.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req3.Header.Set("Authorization", "Bearer "+env.user1Tok)
+	rec3 := httptest.NewRecorder()
+	h.ServeHTTP(rec3, req3)
+	if rec3.Code != http.StatusUnsupportedMediaType {
+		t.Fatalf("regression ZAP-10202: form-urlencoded POST got %d; want 415", rec3.Code)
+	}
+
+	// 4. Index page injects fresh non-placeholder csrf_token
+	idxReq := httptest.NewRequest(http.MethodGet, "/", nil)
+	idxRec := httptest.NewRecorder()
+	h.ServeHTTP(idxRec, idxReq)
+	body := idxRec.Body.String()
+	if strings.Contains(body, "__CSRF_TOKEN__") || !strings.Contains(body, `name="csrf_token"`) {
+		t.Fatal("regression ZAP-10202: index page must inject CSPRNG csrf_token into forms")
 	}
 }

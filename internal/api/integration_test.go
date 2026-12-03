@@ -110,6 +110,7 @@ func setupIntegrationEnv(t *testing.T) *testEnv {
 	login := func(u, p string) string {
 		body, _ := json.Marshal(map[string]string{"username": u, "password": p})
 		req := httptest.NewRequest(http.MethodPost, "/api/auth/login", bytes.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
 		if rec.Code != http.StatusOK {

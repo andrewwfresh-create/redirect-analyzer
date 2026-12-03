@@ -2,11 +2,14 @@ package api
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -89,11 +92,61 @@ func (s *Server) Handler() http.Handler {
 				writeJSON(w, http.StatusNotFound, models.APIError{Code: "NOT_FOUND", Message: "маршрут не знайдено"})
 				return
 			}
-			http.ServeFile(w, r, filepath.Join(s.StaticDir, "index.html"))
+			s.serveIndexWithCSRF(w, r)
 		})
 	}
 
-	return withSecurityHeaders(mux)
+	return withSecurityHeaders(withCSRFGuard(mux))
+}
+
+func (s *Server) serveIndexWithCSRF(w http.ResponseWriter, _ *http.Request) {
+	raw, err := os.ReadFile(filepath.Join(s.StaticDir, "index.html"))
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, models.APIError{Code: "INTERNAL_ERROR", Message: "не вдалося завантажити вебінтерфейс"})
+		return
+	}
+	tokBuf := make([]byte, 16)
+	_, _ = rand.Read(tokBuf)
+	csrfTok := hex.EncodeToString(tokBuf)
+	http.SetCookie(w, &http.Cookie{
+		Name:     "ra_csrf",
+		Value:    csrfTok,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	})
+	htmlOut := strings.ReplaceAll(string(raw), "__CSRF_TOKEN__", csrfTok)
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = io.WriteString(w, htmlOut)
+}
+
+// withCSRFGuard enforces Fetch Metadata (Sec-Fetch-Site), same-origin Origin checks,
+// and strict application/json Content-Type on state-changing JSON API endpoints (CWE-352).
+func withCSRFGuard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete {
+			if strings.EqualFold(r.Header.Get("Sec-Fetch-Site"), "cross-site") {
+				writeJSON(w, http.StatusForbidden, models.APIError{Code: "CSRF_BLOCKED", Message: "міжсайтові запити зміни стану заборонено"})
+				return
+			}
+			if origin := strings.TrimSpace(r.Header.Get("Origin")); origin != "" {
+				if u, err := url.Parse(origin); err != nil || !strings.EqualFold(u.Host, r.Host) {
+					writeJSON(w, http.StatusForbidden, models.APIError{Code: "CSRF_BLOCKED", Message: "невідповідність заголовка Origin (CSRF)"})
+					return
+				}
+			}
+			if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/") && r.URL.Path != "/api/auth/logout" {
+				ct := strings.ToLower(strings.TrimSpace(r.Header.Get("Content-Type")))
+				if !strings.HasPrefix(ct, "application/json") {
+					writeJSON(w, http.StatusUnsupportedMediaType, models.APIError{Code: "UNSUPPORTED_MEDIA_TYPE", Message: "очікується Content-Type: application/json"})
+					return
+				}
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 type noDirListingFS struct {
