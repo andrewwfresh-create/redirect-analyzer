@@ -1,0 +1,38 @@
+﻿[
+    {
+        "run":  "smoke",
+        "mode":  "smoke",
+        "revision":  "bc083a0",
+        "exit_code":  0,
+        "server_peak_mem_mb":  23.74,
+        "server_cpu_sec":  0.86,
+        "timestamp":  "2026-12-03T17:34:10.9348513Z"
+    },
+    {
+        "run":  "run1",
+        "mode":  "load",
+        "revision":  "bc083a0",
+        "exit_code":  0,
+        "server_peak_mem_mb":  30.73,
+        "server_cpu_sec":  31.2,
+        "timestamp":  "2026-12-03T17:34:38.9216864Z"
+    },
+    {
+        "run":  "run2",
+        "mode":  "load",
+        "revision":  "bc083a0",
+        "exit_code":  0,
+        "server_peak_mem_mb":  31,
+        "server_cpu_sec":  32.95,
+        "timestamp":  "2026-12-03T17:35:06.9276755Z"
+    },
+    {
+        "run":  "run3",
+        "mode":  "load",
+        "revision":  "bc083a0",
+        "exit_code":  0,
+        "server_peak_mem_mb":  29.92,
+        "server_cpu_sec":  33.25,
+        "timestamp":  "2026-12-03T17:35:34.9325746Z"
+    }
+]
