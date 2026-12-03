@@ -1,0 +1,27 @@
+=== Manual DAST Security Scenarios | Phase=after | Rev=d89f28d | Target=http://127.0.0.1:18180 ===
+Total: 5 | Confirmed findings: 0 | Passed: 5
+
+[DAST-M01] (HIGH / CWE-639) Перевірка контролю власника ресурсу GET /api/history/{id} (CWE-639 / BOLA-IDOR)
+  Request : GET /api/history/1 (active user2 session, owner=user1)
+  Expected: HTTP 403 Forbidden для user2; HTTP 200 для власника user1 і ролі admin
+  Verdict : PASS (захищено)
+
+[DAST-M02] (MEDIUM / CWE-1004) Захисні атрибути сесійного cookie ra_session (CWE-1004 / CWE-1275)
+  Request : POST /api/auth/login (user1)
+  Expected: Наявність прапорців HttpOnly та SameSite=Lax у заголовку Set-Cookie
+  Verdict : PASS (захищено)
+
+[DAST-M03] (HIGH / CWE-79) Безпечний рендеринг статусу в DOM (#analyze-status, CWE-79)
+  Request : Web UI / -> POST /api/analyze із параметром ?marker=<b>DOM_HTML_PROBE</b>
+  Expected: textContent без створення дочірніх HTML-вузлів (injectedBCount=0)
+  Verdict : PASS (захищено)
+
+[DAST-M04] (MEDIUM / CWE-693 / CWE-548) HTTP-заголовки безпеки (CSP, nosniff, X-Frame-Options, Cache-Control) та заборона лістингу /static/
+  Request : GET /, GET /api/history, GET /static/
+  Expected: Усі захисні заголовки присутні; GET /static/ повертає 403/404
+  Verdict : PASS (захищено)
+
+[DAST-M05] (HIGH / CWE-862 / CWE-918) Вертикальний RBAC (user1 -> /api/admin/*), відмова без токена та SSRF-фільтр (169.254.169.254)
+  Request : Unauth GET /api/history; user1 -> /api/admin/*; user1 -> SSRF metadata
+  Expected: 401 без сесії; 403 на /api/admin/*; 403 на 169.254.169.254
+  Verdict : PASS (захищено)

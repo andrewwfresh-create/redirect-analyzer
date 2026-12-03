@@ -1,0 +1,16 @@
+{
+  "before": {
+    "gosec_confirmed": 6,
+    "eslint_confirmed": 3,
+    "zap_confirmed": 5,
+    "manual_confirmed": 4,
+    "fp": 2
+  },
+  "after": {
+    "gosec_confirmed": 0,
+    "eslint_confirmed": 0,
+    "zap_confirmed": 0,
+    "manual_confirmed": 0,
+    "fp": 1
+  }
+}

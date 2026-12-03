@@ -1,0 +1,871 @@
+﻿=== Symbol Results ===
+
+Vulnerability #1: GO-2026-6859
+    HTTP/1 server crash due to MaxBytesReader header race in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6859
+  Standard library
+    Found in: net/http@go1.25.5
+    Fixed in: net/http@go1.26.11
+    Example traces found:
+      #1: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.CanonicalHeaderKey
+      #2: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do
+      #3: internal/api/server.go:157:21: api.noDirListingFS.Open calls http.Dir.Open
+      #4: internal/crawler/engine.go:198:20: crawler.Engine.Trace calls http.Header.Add
+      #5: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.Header.Del
+      #6: internal/crawler/engine.go:288:44: crawler.Engine.Trace calls http.Header.Get
+      #7: internal/crawler/engine.go:186:17: crawler.Engine.Trace calls http.Header.Set
+      #8: internal/crawler/engine.go:264:40: crawler.Engine.Trace calls http.Header.Values
+      #9: internal/crawler/engine.go:176:41: crawler.Engine.Trace calls http.NewRequestWithContext
+      #10: internal/api/server.go:89:13: api.Server.Handler calls http.ServeMux.Handle
+      #11: internal/api/server.go:68:16: api.Server.Handler calls http.ServeMux.HandleFunc
+      #12: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe
+      #13: internal/crawler/engine.go:84:35: crawler.Engine.CloseIdleConnections calls http.Transport.CloseIdleConnections
+      #14: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.body.Close
+      #15: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.body.Read
+      #16: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.bodyEOFSignal.Close
+      #17: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyEOFSignal.Read
+      #18: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyLocked.Read
+      #19: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bufioFlushWriter.Write
+      #20: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.cancelTimerBody.Close
+      #21: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.cancelTimerBody.Read
+      #22: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.checkConnErrorWriter.Write
+      #23: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.chunkWriter.Write
+      #24: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.connReader.Read
+      #25: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.expectContinueReader.Close
+      #26: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.expectContinueReader.Read
+      #27: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.gzipReader.Close
+      #28: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.gzipReader.Read
+      #29: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.loggingConn.Read
+      #30: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.loggingConn.Write
+      #31: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.maxBytesReader.Read
+      #32: internal/crawler/engine.go:63:13: crawler.Engine.getTransport calls sync.Once.Do, which eventually calls http.onceCloseListener.Close
+      #33: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.persistConn.Read
+      #34: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.persistConnWriter.Write
+      #35: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.readTrackingBody.Close
+      #36: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readTrackingBody.Read
+      #37: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readWriteCloserBody.Read
+      #38: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.response.Write
+      #39: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.response.WriteString
+      #40: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.transportReadFromServerError.Error
+
+Vulnerability #2: GO-2026-6809
+    Distrust compromised intermediate certificates in crypto/x509
+  More info: https://pkg.go.dev/vuln/GO-2026-6809
+  Standard library
+    Found in: crypto/x509@go1.25.5
+    Fixed in: crypto/x509@go1.26.10
+    Example traces found:
+      #1: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls x509.Certificate.Verify
+
+Vulnerability #3: GO-2026-6617
+    HTTP/2 server crash due to HPACK encoder race in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6617
+  Standard library
+    Found in: net/http@go1.25.5
+    Fixed in: net/http@go1.26.9
+    Example traces found:
+      #1: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do
+      #2: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do
+      #3: internal/api/server.go:157:21: api.noDirListingFS.Open calls http.Dir.Open
+      #4: internal/api/server.go:157:21: api.noDirListingFS.Open calls http.Dir.Open
+      #5: internal/crawler/engine.go:198:20: crawler.Engine.Trace calls http.Header.Add
+      #6: internal/crawler/engine.go:198:20: crawler.Engine.Trace calls http.Header.Add
+      #7: internal/crawler/engine.go:288:44: crawler.Engine.Trace calls http.Header.Get
+      #8: internal/crawler/engine.go:288:44: crawler.Engine.Trace calls http.Header.Get
+      #9: internal/crawler/engine.go:186:17: crawler.Engine.Trace calls http.Header.Set
+      #10: internal/crawler/engine.go:186:17: crawler.Engine.Trace calls http.Header.Set
+      #11: internal/crawler/engine.go:264:40: crawler.Engine.Trace calls http.Header.Values
+      #12: internal/crawler/engine.go:264:40: crawler.Engine.Trace calls http.Header.Values
+      #13: internal/crawler/engine.go:176:41: crawler.Engine.Trace calls http.NewRequestWithContext
+      #14: internal/crawler/engine.go:176:41: crawler.Engine.Trace calls http.NewRequestWithContext
+      #15: internal/api/server.go:89:13: api.Server.Handler calls http.ServeMux.Handle
+      #16: internal/api/server.go:89:13: api.Server.Handler calls http.ServeMux.Handle
+      #17: internal/api/server.go:68:16: api.Server.Handler calls http.ServeMux.HandleFunc
+      #18: internal/api/server.go:68:16: api.Server.Handler calls http.ServeMux.HandleFunc
+      #19: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe
+      #20: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe
+      #21: internal/crawler/engine.go:84:35: crawler.Engine.CloseIdleConnections calls http.Transport.CloseIdleConnections
+      #22: internal/crawler/engine.go:84:35: crawler.Engine.CloseIdleConnections calls http.Transport.CloseIdleConnections
+      #23: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.body.Close
+      #24: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.body.Close
+      #25: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.body.Read
+      #26: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.body.Read
+      #27: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.bodyEOFSignal.Close
+      #28: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.bodyEOFSignal.Close
+      #29: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyEOFSignal.Read
+      #30: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyEOFSignal.Read
+      #31: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyLocked.Read
+      #32: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyLocked.Read
+      #33: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bufioFlushWriter.Write
+      #34: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bufioFlushWriter.Write
+      #35: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.cancelTimerBody.Close
+      #36: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.cancelTimerBody.Close
+      #37: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.cancelTimerBody.Read
+      #38: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.cancelTimerBody.Read
+      #39: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.checkConnErrorWriter.Write
+      #40: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.checkConnErrorWriter.Write
+      #41: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.chunkWriter.Write
+      #42: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.chunkWriter.Write
+      #43: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.connReader.Read
+      #44: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.connReader.Read
+      #45: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.expectContinueReader.Read
+      #46: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.expectContinueReader.Read
+      #47: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.gzipReader.Close
+      #48: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.gzipReader.Close
+      #49: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.gzipReader.Read
+      #50: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.gzipReader.Read
+      #51: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2ConnectionError.Error
+      #52: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2ConnectionError.Error
+      #53: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2ErrCode.String
+      #54: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2ErrCode.String
+      #55: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameHeader.String
+      #56: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameHeader.String
+      #57: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameType.String
+      #58: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameType.String
+      #59: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameWriteRequest.String
+      #60: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameWriteRequest.String
+      #61: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2GoAwayError.Error
+      #62: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2GoAwayError.Error
+      #63: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2Setting.String
+      #64: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2Setting.String
+      #65: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2SettingID.String
+      #66: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2SettingID.String
+      #67: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2StreamError.Error
+      #68: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2StreamError.Error
+      #69: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #70: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #71: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2chunkWriter.Write
+      #72: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2chunkWriter.Write
+      #73: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2connError.Error
+      #74: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2connError.Error
+      #75: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2duplicatePseudoHeaderError.Error
+      #76: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2duplicatePseudoHeaderError.Error
+      #77: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2gzipReader.Close
+      #78: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2gzipReader.Close
+      #79: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2gzipReader.Read
+      #80: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2gzipReader.Read
+      #81: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldNameError.Error
+      #82: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldNameError.Error
+      #83: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldValueError.Error
+      #84: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldValueError.Error
+      #85: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2pseudoHeaderError.Error
+      #86: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2pseudoHeaderError.Error
+      #87: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2requestBody.Read
+      #88: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2requestBody.Read
+      #89: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.http2responseWriter.Write
+      #90: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.http2responseWriter.Write
+      #91: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2responseWriter.WriteString
+      #92: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2responseWriter.WriteString
+      #93: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2stickyErrWriter.Write
+      #94: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2stickyErrWriter.Write
+      #95: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close
+      #96: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close
+      #97: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2transportResponseBody.Read
+      #98: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2transportResponseBody.Read
+      #99: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2writeData.String
+      #100: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2writeData.String
+      #101: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.loggingConn.Read
+      #102: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.loggingConn.Read
+      #103: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.loggingConn.Write
+      #104: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.loggingConn.Write
+      #105: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.maxBytesReader.Read
+      #106: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.maxBytesReader.Read
+      #107: internal/crawler/engine.go:63:13: crawler.Engine.getTransport calls sync.Once.Do, which eventually calls http.onceCloseListener.Close
+      #108: internal/crawler/engine.go:63:13: crawler.Engine.getTransport calls sync.Once.Do, which eventually calls http.onceCloseListener.Close
+      #109: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.persistConn.Read
+      #110: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.persistConn.Read
+      #111: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.persistConnWriter.Write
+      #112: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.persistConnWriter.Write
+      #113: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readTrackingBody.Read
+      #114: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readTrackingBody.Read
+      #115: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readWriteCloserBody.Read
+      #116: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readWriteCloserBody.Read
+      #117: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.response.Write
+      #118: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.response.Write
+      #119: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.response.WriteString
+      #120: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.response.WriteString
+      #121: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.transportReadFromServerError.Error
+      #122: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.transportReadFromServerError.Error
+
+Vulnerability #4: GO-2026-6613
+    HTTP/1 server connection desynchronization after 2xx CONNECT response in
+    net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6613
+  Standard library
+    Found in: net/http@go1.25.5
+    Fixed in: net/http@go1.26.9
+    Example traces found:
+      #1: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.CanonicalHeaderKey
+      #2: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do
+      #3: internal/api/server.go:157:21: api.noDirListingFS.Open calls http.Dir.Open
+      #4: internal/crawler/engine.go:198:20: crawler.Engine.Trace calls http.Header.Add
+      #5: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.Header.Del
+      #6: internal/crawler/engine.go:288:44: crawler.Engine.Trace calls http.Header.Get
+      #7: internal/crawler/engine.go:186:17: crawler.Engine.Trace calls http.Header.Set
+      #8: internal/crawler/engine.go:264:40: crawler.Engine.Trace calls http.Header.Values
+      #9: internal/crawler/engine.go:176:41: crawler.Engine.Trace calls http.NewRequestWithContext
+      #10: internal/api/server.go:89:13: api.Server.Handler calls http.ServeMux.Handle
+      #11: internal/api/server.go:68:16: api.Server.Handler calls http.ServeMux.HandleFunc
+      #12: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe
+      #13: internal/crawler/engine.go:84:35: crawler.Engine.CloseIdleConnections calls http.Transport.CloseIdleConnections
+      #14: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.body.Close
+      #15: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.body.Read
+      #16: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.bodyEOFSignal.Close
+      #17: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyEOFSignal.Read
+      #18: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyLocked.Read
+      #19: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bufioFlushWriter.Write
+      #20: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.cancelTimerBody.Close
+      #21: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.cancelTimerBody.Read
+      #22: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.checkConnErrorWriter.Write
+      #23: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.chunkWriter.Write
+      #24: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.connReader.Read
+      #25: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.expectContinueReader.Close
+      #26: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.expectContinueReader.Read
+      #27: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.gzipReader.Close
+      #28: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.gzipReader.Read
+      #29: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.loggingConn.Read
+      #30: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.loggingConn.Write
+      #31: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.maxBytesReader.Read
+      #32: internal/crawler/engine.go:63:13: crawler.Engine.getTransport calls sync.Once.Do, which eventually calls http.onceCloseListener.Close
+      #33: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.persistConn.Read
+      #34: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.persistConnWriter.Write
+      #35: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls http.readTrackingBody.Close
+      #36: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readTrackingBody.Read
+      #37: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readWriteCloserBody.Read
+      #38: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.response.Write
+      #39: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.response.WriteString
+      #40: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.transportReadFromServerError.Error
+
+Vulnerability #5: GO-2026-6612
+    Double flow control refund on HTTP/2 server streams in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6612
+  Standard library
+    Found in: net/http@go1.25.5
+    Fixed in: net/http@go1.26.9
+    Example traces found:
+      #1: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do
+      #2: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do
+      #3: internal/api/server.go:157:21: api.noDirListingFS.Open calls http.Dir.Open
+      #4: internal/api/server.go:157:21: api.noDirListingFS.Open calls http.Dir.Open
+      #5: internal/crawler/engine.go:198:20: crawler.Engine.Trace calls http.Header.Add
+      #6: internal/crawler/engine.go:198:20: crawler.Engine.Trace calls http.Header.Add
+      #7: internal/crawler/engine.go:288:44: crawler.Engine.Trace calls http.Header.Get
+      #8: internal/crawler/engine.go:288:44: crawler.Engine.Trace calls http.Header.Get
+      #9: internal/crawler/engine.go:186:17: crawler.Engine.Trace calls http.Header.Set
+      #10: internal/crawler/engine.go:186:17: crawler.Engine.Trace calls http.Header.Set
+      #11: internal/crawler/engine.go:264:40: crawler.Engine.Trace calls http.Header.Values
+      #12: internal/crawler/engine.go:264:40: crawler.Engine.Trace calls http.Header.Values
+      #13: internal/crawler/engine.go:176:41: crawler.Engine.Trace calls http.NewRequestWithContext
+      #14: internal/crawler/engine.go:176:41: crawler.Engine.Trace calls http.NewRequestWithContext
+      #15: internal/api/server.go:89:13: api.Server.Handler calls http.ServeMux.Handle
+      #16: internal/api/server.go:89:13: api.Server.Handler calls http.ServeMux.Handle
+      #17: internal/api/server.go:68:16: api.Server.Handler calls http.ServeMux.HandleFunc
+      #18: internal/api/server.go:68:16: api.Server.Handler calls http.ServeMux.HandleFunc
+      #19: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe
+      #20: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe
+      #21: internal/crawler/engine.go:84:35: crawler.Engine.CloseIdleConnections calls http.Transport.CloseIdleConnections
+      #22: internal/crawler/engine.go:84:35: crawler.Engine.CloseIdleConnections calls http.Transport.CloseIdleConnections
+      #23: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.body.Close
+      #24: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.body.Close
+      #25: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.body.Read
+      #26: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.body.Read
+      #27: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.bodyEOFSignal.Close
+      #28: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.bodyEOFSignal.Close
+      #29: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyEOFSignal.Read
+      #30: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyEOFSignal.Read
+      #31: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyLocked.Read
+      #32: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyLocked.Read
+      #33: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bufioFlushWriter.Write
+      #34: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bufioFlushWriter.Write
+      #35: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.cancelTimerBody.Close
+      #36: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.cancelTimerBody.Close
+      #37: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.cancelTimerBody.Read
+      #38: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.cancelTimerBody.Read
+      #39: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.checkConnErrorWriter.Write
+      #40: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.checkConnErrorWriter.Write
+      #41: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.chunkWriter.Write
+      #42: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.chunkWriter.Write
+      #43: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.connReader.Read
+      #44: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.connReader.Read
+      #45: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.expectContinueReader.Read
+      #46: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.expectContinueReader.Read
+      #47: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.gzipReader.Close
+      #48: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.gzipReader.Close
+      #49: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.gzipReader.Read
+      #50: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.gzipReader.Read
+      #51: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2ConnectionError.Error
+      #52: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2ConnectionError.Error
+      #53: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2ErrCode.String
+      #54: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2ErrCode.String
+      #55: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameHeader.String
+      #56: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameHeader.String
+      #57: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameType.String
+      #58: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameType.String
+      #59: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameWriteRequest.String
+      #60: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameWriteRequest.String
+      #61: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2GoAwayError.Error
+      #62: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2GoAwayError.Error
+      #63: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2Setting.String
+      #64: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2Setting.String
+      #65: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2SettingID.String
+      #66: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2SettingID.String
+      #67: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2StreamError.Error
+      #68: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2StreamError.Error
+      #69: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #70: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #71: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2chunkWriter.Write
+      #72: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2chunkWriter.Write
+      #73: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2connError.Error
+      #74: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2connError.Error
+      #75: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2duplicatePseudoHeaderError.Error
+      #76: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2duplicatePseudoHeaderError.Error
+      #77: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2gzipReader.Close
+      #78: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2gzipReader.Close
+      #79: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2gzipReader.Read
+      #80: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2gzipReader.Read
+      #81: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldNameError.Error
+      #82: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldNameError.Error
+      #83: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldValueError.Error
+      #84: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldValueError.Error
+      #85: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2pseudoHeaderError.Error
+      #86: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2pseudoHeaderError.Error
+      #87: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2requestBody.Read
+      #88: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2requestBody.Read
+      #89: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.http2responseWriter.Write
+      #90: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.http2responseWriter.Write
+      #91: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2responseWriter.WriteString
+      #92: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2responseWriter.WriteString
+      #93: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2stickyErrWriter.Write
+      #94: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2stickyErrWriter.Write
+      #95: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close
+      #96: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close
+      #97: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2transportResponseBody.Read
+      #98: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2transportResponseBody.Read
+      #99: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2writeData.String
+      #100: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2writeData.String
+      #101: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.loggingConn.Read
+      #102: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.loggingConn.Read
+      #103: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.loggingConn.Write
+      #104: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.loggingConn.Write
+      #105: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.maxBytesReader.Read
+      #106: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.maxBytesReader.Read
+      #107: internal/crawler/engine.go:63:13: crawler.Engine.getTransport calls sync.Once.Do, which eventually calls http.onceCloseListener.Close
+      #108: internal/crawler/engine.go:63:13: crawler.Engine.getTransport calls sync.Once.Do, which eventually calls http.onceCloseListener.Close
+      #109: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.persistConn.Read
+      #110: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.persistConn.Read
+      #111: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.persistConnWriter.Write
+      #112: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.persistConnWriter.Write
+      #113: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readTrackingBody.Read
+      #114: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readTrackingBody.Read
+      #115: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readWriteCloserBody.Read
+      #116: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readWriteCloserBody.Read
+      #117: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.response.Write
+      #118: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.response.Write
+      #119: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.response.WriteString
+      #120: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.response.WriteString
+      #121: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.transportReadFromServerError.Error
+      #122: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.transportReadFromServerError.Error
+
+Vulnerability #6: GO-2026-6611
+    Excessive CPU consumption from repeated initial window changes in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6611
+  Standard library
+    Found in: net/http@go1.25.5
+    Fixed in: net/http@go1.26.9
+    Example traces found:
+      #1: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do
+      #2: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do
+      #3: internal/api/server.go:157:21: api.noDirListingFS.Open calls http.Dir.Open
+      #4: internal/api/server.go:157:21: api.noDirListingFS.Open calls http.Dir.Open
+      #5: internal/crawler/engine.go:198:20: crawler.Engine.Trace calls http.Header.Add
+      #6: internal/crawler/engine.go:198:20: crawler.Engine.Trace calls http.Header.Add
+      #7: internal/crawler/engine.go:288:44: crawler.Engine.Trace calls http.Header.Get
+      #8: internal/crawler/engine.go:288:44: crawler.Engine.Trace calls http.Header.Get
+      #9: internal/crawler/engine.go:186:17: crawler.Engine.Trace calls http.Header.Set
+      #10: internal/crawler/engine.go:186:17: crawler.Engine.Trace calls http.Header.Set
+      #11: internal/crawler/engine.go:264:40: crawler.Engine.Trace calls http.Header.Values
+      #12: internal/crawler/engine.go:264:40: crawler.Engine.Trace calls http.Header.Values
+      #13: internal/crawler/engine.go:176:41: crawler.Engine.Trace calls http.NewRequestWithContext
+      #14: internal/crawler/engine.go:176:41: crawler.Engine.Trace calls http.NewRequestWithContext
+      #15: internal/api/server.go:89:13: api.Server.Handler calls http.ServeMux.Handle
+      #16: internal/api/server.go:89:13: api.Server.Handler calls http.ServeMux.Handle
+      #17: internal/api/server.go:68:16: api.Server.Handler calls http.ServeMux.HandleFunc
+      #18: internal/api/server.go:68:16: api.Server.Handler calls http.ServeMux.HandleFunc
+      #19: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe
+      #20: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe
+      #21: internal/crawler/engine.go:84:35: crawler.Engine.CloseIdleConnections calls http.Transport.CloseIdleConnections
+      #22: internal/crawler/engine.go:84:35: crawler.Engine.CloseIdleConnections calls http.Transport.CloseIdleConnections
+      #23: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.body.Close
+      #24: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.body.Close
+      #25: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.body.Read
+      #26: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.body.Read
+      #27: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.bodyEOFSignal.Close
+      #28: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.bodyEOFSignal.Close
+      #29: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyEOFSignal.Read
+      #30: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyEOFSignal.Read
+      #31: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyLocked.Read
+      #32: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyLocked.Read
+      #33: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bufioFlushWriter.Write
+      #34: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bufioFlushWriter.Write
+      #35: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.cancelTimerBody.Close
+      #36: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.cancelTimerBody.Close
+      #37: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.cancelTimerBody.Read
+      #38: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.cancelTimerBody.Read
+      #39: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.checkConnErrorWriter.Write
+      #40: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.checkConnErrorWriter.Write
+      #41: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.chunkWriter.Write
+      #42: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.chunkWriter.Write
+      #43: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.connReader.Read
+      #44: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.connReader.Read
+      #45: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.expectContinueReader.Read
+      #46: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.expectContinueReader.Read
+      #47: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.gzipReader.Close
+      #48: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.gzipReader.Close
+      #49: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.gzipReader.Read
+      #50: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.gzipReader.Read
+      #51: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2ConnectionError.Error
+      #52: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2ConnectionError.Error
+      #53: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2ErrCode.String
+      #54: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2ErrCode.String
+      #55: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameHeader.String
+      #56: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameHeader.String
+      #57: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameType.String
+      #58: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameType.String
+      #59: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameWriteRequest.String
+      #60: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameWriteRequest.String
+      #61: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2GoAwayError.Error
+      #62: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2GoAwayError.Error
+      #63: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2Setting.String
+      #64: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2Setting.String
+      #65: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2SettingID.String
+      #66: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2SettingID.String
+      #67: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2StreamError.Error
+      #68: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2StreamError.Error
+      #69: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #70: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #71: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2chunkWriter.Write
+      #72: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2chunkWriter.Write
+      #73: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2connError.Error
+      #74: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2connError.Error
+      #75: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2duplicatePseudoHeaderError.Error
+      #76: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2duplicatePseudoHeaderError.Error
+      #77: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2gzipReader.Close
+      #78: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2gzipReader.Close
+      #79: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2gzipReader.Read
+      #80: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2gzipReader.Read
+      #81: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldNameError.Error
+      #82: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldNameError.Error
+      #83: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldValueError.Error
+      #84: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldValueError.Error
+      #85: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2pseudoHeaderError.Error
+      #86: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2pseudoHeaderError.Error
+      #87: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2requestBody.Read
+      #88: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2requestBody.Read
+      #89: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.http2responseWriter.Write
+      #90: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.http2responseWriter.Write
+      #91: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2responseWriter.WriteString
+      #92: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2responseWriter.WriteString
+      #93: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2stickyErrWriter.Write
+      #94: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2stickyErrWriter.Write
+      #95: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close
+      #96: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close
+      #97: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2transportResponseBody.Read
+      #98: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2transportResponseBody.Read
+      #99: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2writeData.String
+      #100: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2writeData.String
+      #101: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.loggingConn.Read
+      #102: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.loggingConn.Read
+      #103: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.loggingConn.Write
+      #104: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.loggingConn.Write
+      #105: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.maxBytesReader.Read
+      #106: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.maxBytesReader.Read
+      #107: internal/crawler/engine.go:63:13: crawler.Engine.getTransport calls sync.Once.Do, which eventually calls http.onceCloseListener.Close
+      #108: internal/crawler/engine.go:63:13: crawler.Engine.getTransport calls sync.Once.Do, which eventually calls http.onceCloseListener.Close
+      #109: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.persistConn.Read
+      #110: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.persistConn.Read
+      #111: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.persistConnWriter.Write
+      #112: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.persistConnWriter.Write
+      #113: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readTrackingBody.Read
+      #114: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readTrackingBody.Read
+      #115: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readWriteCloserBody.Read
+      #116: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readWriteCloserBody.Read
+      #117: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.response.Write
+      #118: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.response.Write
+      #119: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.response.WriteString
+      #120: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.response.WriteString
+      #121: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.transportReadFromServerError.Error
+      #122: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.transportReadFromServerError.Error
+
+Vulnerability #7: GO-2026-6610
+    HTTP/2 transport accepts malformed framing-related headers in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6610
+  Standard library
+    Found in: net/http@go1.25.5
+    Fixed in: net/http@go1.26.9
+    Example traces found:
+      #1: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do
+      #2: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do
+      #3: internal/crawler/engine.go:84:35: crawler.Engine.CloseIdleConnections calls http.Transport.CloseIdleConnections
+      #4: internal/crawler/engine.go:84:35: crawler.Engine.CloseIdleConnections calls http.Transport.CloseIdleConnections
+
+Vulnerability #8: GO-2026-6609
+    Lack of limit on size of parsed Range headers in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6609
+  Standard library
+    Found in: net/http@go1.25.5
+    Fixed in: net/http@go1.26.9
+    Example traces found:
+      #1: internal/api/server.go:203:16: api.Server.handleOpenAPI calls http.ServeFile
+      #2: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls http.fileHandler.ServeHTTP
+
+Vulnerability #9: GO-2026-6608
+    Memory limit bypass when parsing MIME headers in net/textproto,
+    mime/multipart
+  More info: https://pkg.go.dev/vuln/GO-2026-6608
+  Standard library
+    Found in: net/textproto@go1.25.5
+    Fixed in: net/textproto@go1.26.9
+    Example traces found:
+      #1: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls textproto.Reader.ReadMIMEHeader
+
+Vulnerability #10: GO-2026-6607
+    Reject malformed ECH outer extension references in crypto/tls
+  More info: https://pkg.go.dev/vuln/GO-2026-6607
+  Standard library
+    Found in: crypto/tls@go1.25.5
+    Fixed in: crypto/tls@go1.26.9
+    Example traces found:
+      #1: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls tls.Conn.HandshakeContext
+      #2: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls tls.Conn.Read
+      #3: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls tls.Conn.Write
+      #4: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do, which eventually calls tls.Dialer.DialContext
+
+Vulnerability #11: GO-2026-6605
+    HTTP/1 client connection desynchronization after CONNECT rejection in
+    net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6605
+  Standard library
+    Found in: net/http@go1.25.5
+    Fixed in: net/http@go1.26.9
+    Example traces found:
+      #1: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do
+      #2: internal/crawler/engine.go:84:35: crawler.Engine.CloseIdleConnections calls http.Transport.CloseIdleConnections
+
+Vulnerability #12: GO-2026-6603
+    HTTP/2 server memory exhaustion due to Trailer headers in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6603
+  Standard library
+    Found in: net/http@go1.25.5
+    Fixed in: net/http@go1.26.9
+    Example traces found:
+      #1: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do
+      #2: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do
+      #3: internal/api/server.go:157:21: api.noDirListingFS.Open calls http.Dir.Open
+      #4: internal/api/server.go:157:21: api.noDirListingFS.Open calls http.Dir.Open
+      #5: internal/crawler/engine.go:198:20: crawler.Engine.Trace calls http.Header.Add
+      #6: internal/crawler/engine.go:198:20: crawler.Engine.Trace calls http.Header.Add
+      #7: internal/crawler/engine.go:288:44: crawler.Engine.Trace calls http.Header.Get
+      #8: internal/crawler/engine.go:288:44: crawler.Engine.Trace calls http.Header.Get
+      #9: internal/crawler/engine.go:186:17: crawler.Engine.Trace calls http.Header.Set
+      #10: internal/crawler/engine.go:186:17: crawler.Engine.Trace calls http.Header.Set
+      #11: internal/crawler/engine.go:264:40: crawler.Engine.Trace calls http.Header.Values
+      #12: internal/crawler/engine.go:264:40: crawler.Engine.Trace calls http.Header.Values
+      #13: internal/crawler/engine.go:176:41: crawler.Engine.Trace calls http.NewRequestWithContext
+      #14: internal/crawler/engine.go:176:41: crawler.Engine.Trace calls http.NewRequestWithContext
+      #15: internal/api/server.go:89:13: api.Server.Handler calls http.ServeMux.Handle
+      #16: internal/api/server.go:89:13: api.Server.Handler calls http.ServeMux.Handle
+      #17: internal/api/server.go:68:16: api.Server.Handler calls http.ServeMux.HandleFunc
+      #18: internal/api/server.go:68:16: api.Server.Handler calls http.ServeMux.HandleFunc
+      #19: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe
+      #20: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe
+      #21: internal/crawler/engine.go:84:35: crawler.Engine.CloseIdleConnections calls http.Transport.CloseIdleConnections
+      #22: internal/crawler/engine.go:84:35: crawler.Engine.CloseIdleConnections calls http.Transport.CloseIdleConnections
+      #23: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.body.Close
+      #24: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.body.Close
+      #25: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.body.Read
+      #26: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.body.Read
+      #27: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.bodyEOFSignal.Close
+      #28: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.bodyEOFSignal.Close
+      #29: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyEOFSignal.Read
+      #30: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyEOFSignal.Read
+      #31: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyLocked.Read
+      #32: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bodyLocked.Read
+      #33: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bufioFlushWriter.Write
+      #34: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.bufioFlushWriter.Write
+      #35: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.cancelTimerBody.Close
+      #36: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.cancelTimerBody.Close
+      #37: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.cancelTimerBody.Read
+      #38: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.cancelTimerBody.Read
+      #39: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.checkConnErrorWriter.Write
+      #40: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.checkConnErrorWriter.Write
+      #41: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.chunkWriter.Write
+      #42: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.chunkWriter.Write
+      #43: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.connReader.Read
+      #44: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.connReader.Read
+      #45: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.expectContinueReader.Read
+      #46: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.expectContinueReader.Read
+      #47: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.gzipReader.Close
+      #48: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.gzipReader.Close
+      #49: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.gzipReader.Read
+      #50: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.gzipReader.Read
+      #51: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2ConnectionError.Error
+      #52: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2ConnectionError.Error
+      #53: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2ErrCode.String
+      #54: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2ErrCode.String
+      #55: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameHeader.String
+      #56: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameHeader.String
+      #57: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameType.String
+      #58: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameType.String
+      #59: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameWriteRequest.String
+      #60: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2FrameWriteRequest.String
+      #61: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2GoAwayError.Error
+      #62: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2GoAwayError.Error
+      #63: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2Setting.String
+      #64: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2Setting.String
+      #65: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2SettingID.String
+      #66: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2SettingID.String
+      #67: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2StreamError.Error
+      #68: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2StreamError.Error
+      #69: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #70: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #71: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2chunkWriter.Write
+      #72: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2chunkWriter.Write
+      #73: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2connError.Error
+      #74: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2connError.Error
+      #75: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2duplicatePseudoHeaderError.Error
+      #76: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2duplicatePseudoHeaderError.Error
+      #77: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2gzipReader.Close
+      #78: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2gzipReader.Close
+      #79: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2gzipReader.Read
+      #80: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2gzipReader.Read
+      #81: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldNameError.Error
+      #82: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldNameError.Error
+      #83: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldValueError.Error
+      #84: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2headerFieldValueError.Error
+      #85: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2pseudoHeaderError.Error
+      #86: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.http2pseudoHeaderError.Error
+      #87: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2requestBody.Read
+      #88: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2requestBody.Read
+      #89: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.http2responseWriter.Write
+      #90: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.http2responseWriter.Write
+      #91: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2responseWriter.WriteString
+      #92: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2responseWriter.WriteString
+      #93: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2stickyErrWriter.Write
+      #94: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.http2stickyErrWriter.Write
+      #95: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close
+      #96: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close
+      #97: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2transportResponseBody.Read
+      #98: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.http2transportResponseBody.Read
+      #99: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2writeData.String
+      #100: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls http.http2writeData.String
+      #101: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.loggingConn.Read
+      #102: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.loggingConn.Read
+      #103: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.loggingConn.Write
+      #104: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.loggingConn.Write
+      #105: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.maxBytesReader.Read
+      #106: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.maxBytesReader.Read
+      #107: internal/crawler/engine.go:63:13: crawler.Engine.getTransport calls sync.Once.Do, which eventually calls http.onceCloseListener.Close
+      #108: internal/crawler/engine.go:63:13: crawler.Engine.getTransport calls sync.Once.Do, which eventually calls http.onceCloseListener.Close
+      #109: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.persistConn.Read
+      #110: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.persistConn.Read
+      #111: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.persistConnWriter.Write
+      #112: cmd/server/main.go:31:12: server.main calls flag.Parse, which eventually calls http.persistConnWriter.Write
+      #113: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readTrackingBody.Read
+      #114: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readTrackingBody.Read
+      #115: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readWriteCloserBody.Read
+      #116: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.readWriteCloserBody.Read
+      #117: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.response.Write
+      #118: cmd/server/main.go:24:21: server.main calls flag.String, which eventually calls http.response.Write
+      #119: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.response.WriteString
+      #120: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls http.response.WriteString
+      #121: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.transportReadFromServerError.Error
+      #122: cmd/server/main.go:44:25: server.main calls rand.Read, which calls http.transportReadFromServerError.Error
+
+Vulnerability #13: GO-2026-6218
+    Avoid quadratic complexity in resolvePath in net/url
+  More info: https://pkg.go.dev/vuln/GO-2026-6218
+  Standard library
+    Found in: net/url@go1.25.5
+    Fixed in: net/url@go1.25.13
+    Example traces found:
+      #1: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do, which eventually calls url.URL.Parse
+      #2: internal/crawler/engine.go:307:47: crawler.Engine.Trace calls url.URL.ResolveReference
+
+Vulnerability #14: GO-2026-6090
+    Limit handshake messages we are willing to accept post-handshake in
+    crypto/tls
+  More info: https://pkg.go.dev/vuln/GO-2026-6090
+  Standard library
+    Found in: crypto/tls@go1.25.5
+    Fixed in: crypto/tls@go1.25.13
+    Example traces found:
+      #1: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls tls.Conn.HandshakeContext
+      #2: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls tls.Conn.Read
+      #3: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls tls.Conn.Write
+      #4: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do, which eventually calls tls.Dialer.DialContext
+
+Vulnerability #15: GO-2026-6089
+    Apply ReadHeaderTimeout when doing unencrypted HTTP/2 check in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6089
+  Standard library
+    Found in: net/http@go1.25.5
+    Fixed in: net/http@go1.25.13
+    Example traces found:
+      #1: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe
+
+Vulnerability #16: GO-2026-5972
+    Enforce maximum recursion depth in encoding/asn1
+  More info: https://pkg.go.dev/vuln/GO-2026-5972
+  Standard library
+    Found in: encoding/asn1@go1.25.5
+    Fixed in: encoding/asn1@go1.25.13
+    Example traces found:
+      #1: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls asn1.Unmarshal
+
+Vulnerability #17: GO-2026-5856
+    Invoking Encrypted Client Hello privacy leak in crypto/tls
+  More info: https://pkg.go.dev/vuln/GO-2026-5856
+  Standard library
+    Found in: crypto/tls@go1.25.5
+    Fixed in: crypto/tls@go1.25.12
+    Example traces found:
+      #1: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls tls.Conn.HandshakeContext
+      #2: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls tls.Conn.Read
+      #3: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls tls.Conn.Write
+      #4: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do, which eventually calls tls.Dialer.DialContext
+
+Vulnerability #18: GO-2026-5039
+    Arbitrary inputs are included in errors without any escaping in
+    net/textproto
+  More info: https://pkg.go.dev/vuln/GO-2026-5039
+  Standard library
+    Found in: net/textproto@go1.25.5
+    Fixed in: net/textproto@go1.25.11
+    Example traces found:
+      #1: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls textproto.Reader.ReadMIMEHeader
+
+Vulnerability #19: GO-2026-5037
+    Inefficient candidate hostname parsing in crypto/x509
+  More info: https://pkg.go.dev/vuln/GO-2026-5037
+  Standard library
+    Found in: crypto/x509@go1.25.5
+    Fixed in: crypto/x509@go1.25.11
+    Example traces found:
+      #1: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls x509.Certificate.Verify
+      #2: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls x509.Certificate.VerifyHostname
+      #3: internal/crawler/engine.go:145:38: crawler.Engine.Trace calls fmt.Sprintf, which eventually calls x509.HostnameError.Error
+
+Vulnerability #20: GO-2026-5026
+    Invoking failure to reject ASCII-only Punycode-encoded labels in
+    golang.org/x/net/idna
+  More info: https://pkg.go.dev/vuln/GO-2026-5026
+  Standard library
+    Found in: net/http@go1.25.5
+    Fixed in: net/http@go1.25.13
+    Example traces found:
+      #1: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do
+      #2: internal/crawler/engine.go:84:35: crawler.Engine.CloseIdleConnections calls http.Transport.CloseIdleConnections
+
+Vulnerability #21: GO-2026-4971
+    Panic in Dial and LookupPort when handling NUL byte on Windows in net
+  More info: https://pkg.go.dev/vuln/GO-2026-4971
+  Standard library
+    Found in: net@go1.25.5
+    Fixed in: net@go1.25.10
+    Example traces found:
+      #1: internal/ssrf/guard.go:208:27: ssrf.Guard.SafeDialContext calls net.Dialer.DialContext
+      #2: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which calls net.Listen
+      #3: internal/ssrf/guard.go:183:31: ssrf.Guard.SafeDialContext calls net.Resolver.LookupIP
+
+Vulnerability #22: GO-2026-4947
+    Unexpected work during chain building in crypto/x509
+  More info: https://pkg.go.dev/vuln/GO-2026-4947
+  Standard library
+    Found in: crypto/x509@go1.25.5
+    Fixed in: crypto/x509@go1.25.9
+    Example traces found:
+      #1: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls x509.Certificate.Verify
+
+Vulnerability #23: GO-2026-4946
+    Inefficient policy validation in crypto/x509
+  More info: https://pkg.go.dev/vuln/GO-2026-4946
+  Standard library
+    Found in: crypto/x509@go1.25.5
+    Fixed in: crypto/x509@go1.25.9
+    Example traces found:
+      #1: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls x509.Certificate.Verify
+
+Vulnerability #24: GO-2026-4918
+    Infinite loop in HTTP/2 transport when given bad SETTINGS_MAX_FRAME_SIZE in
+    net/http/internal/http2 in golang.org/x/net
+  More info: https://pkg.go.dev/vuln/GO-2026-4918
+  Standard library
+    Found in: net/http@go1.25.5
+    Fixed in: net/http@go1.25.10
+    Example traces found:
+      #1: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do
+      #2: internal/crawler/engine.go:84:35: crawler.Engine.CloseIdleConnections calls http.Transport.CloseIdleConnections
+
+Vulnerability #25: GO-2026-4870
+    Unauthenticated TLS 1.3 KeyUpdate record can cause persistent connection
+    retention and DoS in crypto/tls
+  More info: https://pkg.go.dev/vuln/GO-2026-4870
+  Standard library
+    Found in: crypto/tls@go1.25.5
+    Fixed in: crypto/tls@go1.25.9
+    Example traces found:
+      #1: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls tls.Conn.HandshakeContext
+      #2: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls tls.Conn.Read
+      #3: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls tls.Conn.Write
+      #4: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do, which eventually calls tls.Dialer.DialContext
+
+Vulnerability #26: GO-2026-4601
+    Incorrect parsing of IPv6 host literals in net/url
+  More info: https://pkg.go.dev/vuln/GO-2026-4601
+  Standard library
+    Found in: net/url@go1.25.5
+    Fixed in: net/url@go1.25.8
+    Example traces found:
+      #1: internal/crawler/engine.go:300:29: crawler.Engine.Trace calls url.Parse
+      #2: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls url.ParseRequestURI
+      #3: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do, which eventually calls url.URL.Parse
+
+Vulnerability #27: GO-2026-4341
+    Memory exhaustion in query parameter parsing in net/url
+  More info: https://pkg.go.dev/vuln/GO-2026-4341
+  Standard library
+    Found in: net/url@go1.25.5
+    Fixed in: net/url@go1.25.6
+    Example traces found:
+      #1: internal/storage/sqlite.go:35:21: storage.Open calls sql.Open, which eventually calls url.ParseQuery
+
+Vulnerability #28: GO-2026-4340
+    Handshake messages may be processed at the incorrect encryption level in
+    crypto/tls
+  More info: https://pkg.go.dev/vuln/GO-2026-4340
+  Standard library
+    Found in: crypto/tls@go1.25.5
+    Fixed in: crypto/tls@go1.25.6
+    Example traces found:
+      #1: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls tls.Conn.HandshakeContext
+      #2: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls tls.Conn.Read
+      #3: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls tls.Conn.Write
+      #4: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do, which eventually calls tls.Dialer.DialContext
+
+Vulnerability #29: GO-2026-4337
+    Unexpected session resumption in crypto/tls
+  More info: https://pkg.go.dev/vuln/GO-2026-4337
+  Standard library
+    Found in: crypto/tls@go1.25.5
+    Fixed in: crypto/tls@go1.25.7
+    Example traces found:
+      #1: cmd/server/main.go:85:34: server.main calls http.Server.ListenAndServe, which eventually calls tls.Conn.HandshakeContext
+      #2: internal/crawler/engine.go:238:35: crawler.Engine.Trace calls io.ReadAll, which eventually calls tls.Conn.Read
+      #3: internal/crawler/engine.go:239:22: crawler.Engine.Trace calls http.http2transportResponseBody.Close, which eventually calls tls.Conn.Write
+      #4: internal/crawler/engine.go:204:25: crawler.Engine.Trace calls http.Client.Do, which eventually calls tls.Dialer.DialContext
+
+Your code is affected by 29 vulnerabilities from the Go standard library.
+This scan also found 6 vulnerabilities in packages you import and 33
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+Use '-show verbose' for more details.
