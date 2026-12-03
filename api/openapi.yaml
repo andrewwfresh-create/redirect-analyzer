@@ -1,0 +1,184 @@
+openapi: 3.0.3
+info:
+  title: RedirectAnalyzer REST API
+  version: 1.0.0
+  description: >
+    RESTful API вебсистеми безпечного аналізу HTTP-перенаправлень (Тема № 36, ВНТУ, Дремух Андрій).
+servers:
+  - url: http://127.0.0.1:8080
+    description: Локальний тестовий стенд
+paths:
+  /health:
+    get:
+      summary: Перевірка стану сервісу
+      responses:
+        '200':
+          description: Сервіс працездатний
+  /api/auth/login:
+    post:
+      summary: Автентифікація користувача або адміністратора
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Успішний вхід, видано сесійний токен
+        '400':
+          description: Некоректний формат запиту
+        '401':
+          description: Невірні облікові дані
+  /api/auth/logout:
+    post:
+      summary: Завершення сесії
+      responses:
+        '200':
+          description: Сесію завершено
+        '401':
+          description: Потрібна автентифікація
+  /api/auth/me:
+    get:
+      summary: Інформація про поточного користувача
+      responses:
+        '200':
+          description: Профіль сесії
+        '401':
+          description: Потрібна автентифікація
+  /api/analyze:
+    post:
+      summary: Покроковий аналіз ланцюжка HTTP-перенаправлень (FR-01..FR-09)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url:
+                  type: string
+                  example: http://127.0.0.1:18081/chain/3
+                max_hops:
+                  type: integer
+                  minimum: 1
+                  maximum: 15
+                timeout_sec:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                user_agent:
+                  type: string
+      responses:
+        '200':
+          description: Звіт трасування перенаправлень
+        '400':
+          description: Невалідний URL або схема
+        '401':
+          description: Потрібна автентифікація
+        '403':
+          description: SSRF або блокування чорним списком
+        '408':
+          description: Перевищено таймаут
+        '422':
+          description: Некоректні параметри аналізу
+  /api/history:
+    get:
+      summary: Історія власних перевірок авторизованого користувача (FR-10)
+      responses:
+        '200':
+          description: Перелік сканувань поточного користувача
+        '401':
+          description: Потрібна автентифікація
+  /api/history/{id}:
+    get:
+      summary: Повний JSON-звіт конкретного сканування (FR-10)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Детальний звіт сканування
+        '401':
+          description: Потрібна автентифікація
+        '403':
+          description: Доступ до чужого звіту заборонено
+        '404':
+          description: Звіт не знайдено
+  /api/admin/blacklist:
+    get:
+      summary: Перелік динамічних правил чорного списку IP/CIDR і доменів (FR-11)
+      responses:
+        '200':
+          description: Список правил
+        '403':
+          description: Потрібна роль admin
+    post:
+      summary: Додавання правила до чорного списку (FR-11)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entry, entry_type]
+              properties:
+                entry:
+                  type: string
+                  example: 203.0.113.0/24
+                entry_type:
+                  type: string
+                  enum: [cidr, domain]
+                reason:
+                  type: string
+      responses:
+        '201':
+          description: Правило створено
+        '400':
+          description: Некоректний формат правила
+        '403':
+          description: Потрібна роль admin
+        '409':
+          description: Дублікат правила
+  /api/admin/blacklist/{id}:
+    delete:
+      summary: Видалення правила з чорного списку (FR-11)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Правило видалено
+        '403':
+          description: Потрібна роль admin
+        '404':
+          description: Правило не знайдено
+  /api/admin/audit:
+    get:
+      summary: Повний журнал аудиту та подій безпеки (FR-12)
+      responses:
+        '200':
+          description: Перелік подій аудиту
+        '403':
+          description: Потрібна роль admin
+  /api/admin/history:
+    get:
+      summary: Повна історія перевірок усіх користувачів (FR-12)
+      responses:
+        '200':
+          description: Історія усіх сесій
+        '403':
+          description: Потрібна роль admin

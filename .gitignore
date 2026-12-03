@@ -1,0 +1,17 @@
+# Compiled binaries & build outputs
+*.exe
+*.out
+*.test
+bin/
+
+# Local SQLite databases & WAL files
+data/*.db
+data/*.db-shm
+data/*.db-wal
+*.db
+
+# Node modules
+node_modules/
+
+# Temporary runtime artifacts
+artifacts/tmp/

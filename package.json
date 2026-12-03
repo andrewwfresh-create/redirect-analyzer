@@ -1,0 +1,15 @@
+{
+  "name": "redirect-analyzer-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:js": "node --test web/tests/graph_logic.test.mjs",
+    "lint:security": "eslint web/static --format json --output-file artifacts/sast-js-raw.json"
+  },
+  "devDependencies": {
+    "eslint": "^9.24.0",
+    "eslint-plugin-security": "^3.0.1",
+    "globals": "^16.0.0"
+  }
+}

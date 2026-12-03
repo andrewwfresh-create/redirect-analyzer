@@ -1,0 +1,455 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"redirect-analyzer/internal/auth"
+	"redirect-analyzer/internal/crawler"
+	"redirect-analyzer/internal/models"
+	"redirect-analyzer/internal/ssrf"
+	"redirect-analyzer/internal/storage"
+	"redirect-analyzer/internal/validator"
+)
+
+const (
+	// AuthBearerTokenPrefix is a protocol prefix, not a secret (candidate for SAST G101 analysis).
+	AuthBearerTokenPrefix = "Bearer "
+	maxRequestBodyBytes   = 64 * 1024
+)
+
+type ctxKey string
+
+const sessionCtxKey ctxKey = "session"
+
+// Server exposes the RedirectAnalyzer REST API and Web Frontend (FR-01..FR-12, NFR-07).
+type Server struct {
+	Store       *storage.Store
+	Auth        *auth.Service
+	Engine      *crawler.Engine
+	StaticDir   string
+	OpenAPIPath string
+	RateLimit   int // max /api/analyze requests per minute per user (0 = disabled for load tests)
+
+	rlMu      sync.Mutex
+	rlBuckets map[int64][]time.Time
+}
+
+// NewServer constructs a configured HTTP Server.
+func NewServer(store *storage.Store, authSvc *auth.Service, engine *crawler.Engine, staticDir, openAPIPath string) *Server {
+	return &Server{
+		Store:       store,
+		Auth:        authSvc,
+		Engine:      engine,
+		StaticDir:   staticDir,
+		OpenAPIPath: openAPIPath,
+		RateLimit:   60,
+		rlBuckets:   make(map[int64][]time.Time),
+	}
+}
+
+// Handler builds the HTTP routing table using Go 1.22+ enhanced net/http ServeMux.
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /health", s.handleHealth)
+	mux.HandleFunc("GET /api/openapi.yaml", s.handleOpenAPI)
+
+	mux.HandleFunc("POST /api/auth/login", s.handleLogin)
+	mux.HandleFunc("POST /api/auth/logout", s.requireAuth(s.handleLogout))
+	mux.HandleFunc("GET /api/auth/me", s.requireAuth(s.handleMe))
+
+	mux.HandleFunc("POST /api/analyze", s.requireAuth(s.handleAnalyze))
+	mux.HandleFunc("GET /api/history", s.requireAuth(s.handleHistoryList))
+	mux.HandleFunc("GET /api/history/{id}", s.requireAuth(s.handleHistoryDetail))
+
+	mux.HandleFunc("GET /api/admin/blacklist", s.requireAdmin(s.handleBlacklistList))
+	mux.HandleFunc("POST /api/admin/blacklist", s.requireAdmin(s.handleBlacklistCreate))
+	mux.HandleFunc("DELETE /api/admin/blacklist/{id}", s.requireAdmin(s.handleBlacklistDelete))
+	mux.HandleFunc("GET /api/admin/audit", s.requireAdmin(s.handleAdminAudit))
+	mux.HandleFunc("GET /api/admin/history", s.requireAdmin(s.handleAdminHistory))
+
+	if s.StaticDir != "" {
+		fs := http.FileServer(http.Dir(s.StaticDir))
+		mux.Handle("GET /static/", http.StripPrefix("/static/", fs))
+		mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/" {
+				writeJSON(w, http.StatusNotFound, models.APIError{Code: "NOT_FOUND", Message: "маршрут не знайдено"})
+				return
+			}
+			http.ServeFile(w, r, s.StaticDir+"/index.html")
+		})
+	}
+
+	return mux
+}
+
+func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{
+		"status":  "ok",
+		"service": "RedirectAnalyzer",
+	})
+}
+
+func (s *Server) handleOpenAPI(w http.ResponseWriter, r *http.Request) {
+	if s.OpenAPIPath == "" {
+		writeJSON(w, http.StatusNotFound, models.APIError{Code: "NOT_FOUND", Message: "OpenAPI специфікація не налаштована"})
+		return
+	}
+	w.Header().Set("Content-Type", "application/yaml; charset=utf-8")
+	http.ServeFile(w, r, s.OpenAPIPath)
+}
+
+func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		writeJSON(w, http.StatusBadRequest, models.APIError{Code: "BAD_REQUEST", Message: "некоректний JSON запит"})
+		return
+	}
+	req.Username = strings.TrimSpace(req.Username)
+	if req.Username == "" || req.Password == "" {
+		writeJSON(w, http.StatusBadRequest, models.APIError{Code: "BAD_REQUEST", Message: "логін і пароль є обов'язковими"})
+		return
+	}
+
+	sess, err := s.Auth.Login(r.Context(), req.Username, req.Password)
+	if err != nil {
+		_ = s.Store.WriteAudit(r.Context(), 0, extractClientIP(r), "LOGIN", req.Username, "FAILED", "invalid credentials")
+		writeJSON(w, http.StatusUnauthorized, models.APIError{Code: "UNAUTHORIZED", Message: auth.ErrInvalidCredentials.Error()})
+		return
+	}
+
+	// Baseline cookie (HttpOnly omitted intentionally before Lab 11 DAST hardening)
+	http.SetCookie(w, &http.Cookie{
+		Name:    auth.SessionCookieName,
+		Value:   sess.Token,
+		Path:    "/",
+		Expires: sess.ExpiresAt,
+	})
+
+	_ = s.Store.WriteAudit(r.Context(), sess.UserID, extractClientIP(r), "LOGIN", "", "OK", "role="+sess.Role)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"token":    sess.Token,
+		"user_id":  sess.UserID,
+		"username": sess.Username,
+		"role":     sess.Role,
+	})
+}
+
+func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
+	token := extractToken(r)
+	sess := sessionFromCtx(r.Context())
+	_ = s.Auth.Logout(r.Context(), token)
+	http.SetCookie(w, &http.Cookie{
+		Name:   auth.SessionCookieName,
+		Value:  "",
+		Path:   "/",
+		MaxAge: -1,
+	})
+	_ = s.Store.WriteAudit(r.Context(), sess.UserID, extractClientIP(r), "LOGOUT", "", "OK", "")
+	writeJSON(w, http.StatusOK, map[string]string{"status": "logged_out"})
+}
+
+func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
+	sess := sessionFromCtx(r.Context())
+	writeJSON(w, http.StatusOK, map[string]any{
+		"user_id":  sess.UserID,
+		"username": sess.Username,
+		"role":     sess.Role,
+	})
+}
+
+func (s *Server) handleAnalyze(w http.ResponseWriter, r *http.Request) {
+	sess := sessionFromCtx(r.Context())
+	clientIP := extractClientIP(r)
+
+	if !s.allowRate(sess.UserID) {
+		_ = s.Store.WriteAudit(r.Context(), sess.UserID, clientIP, "ANALYZE", "", "RATE_LIMITED", "quota exceeded")
+		writeJSON(w, http.StatusTooManyRequests, models.APIError{Code: "RATE_LIMITED", Message: "перевищено ліміт 60 запитів на хвилину"})
+		return
+	}
+
+	var req models.AnalyzeRequest
+	if err := decodeJSON(r, &req); err != nil {
+		writeJSON(w, http.StatusBadRequest, models.APIError{Code: "BAD_REQUEST", Message: "некоректний JSON запит"})
+		return
+	}
+
+	if _, err := validator.ValidateURL(req.URL); err != nil {
+		_ = s.Store.WriteAudit(r.Context(), sess.UserID, clientIP, "ANALYZE", req.URL, "INVALID_URL", err.Error())
+		writeJSON(w, http.StatusBadRequest, models.APIError{Code: "INVALID_URL", Message: err.Error()})
+		return
+	}
+
+	maxHops, timeoutSec, ua, err := validator.ValidateAnalyzeOptions(req.MaxHops, req.TimeoutSec, req.UserAgent)
+	if err != nil {
+		writeJSON(w, http.StatusUnprocessableEntity, models.APIError{Code: "INVALID_OPTIONS", Message: err.Error()})
+		return
+	}
+
+	report, traceErr := s.Engine.Trace(r.Context(), req.URL, crawler.Options{
+		MaxHops:      maxHops,
+		HopTimeout:   time.Duration(timeoutSec) * time.Second,
+		ChainTimeout: crawler.MaxChainTimeout,
+		UserAgent:    ua,
+	})
+
+	if report != nil {
+		report.UserID = sess.UserID
+	}
+
+	if traceErr != nil {
+		switch {
+		case errors.Is(traceErr, ssrf.ErrSSRFBlocked):
+			_ = s.Store.WriteAudit(r.Context(), sess.UserID, clientIP, "ANALYZE", req.URL, "SECURITY_ALERT: SSRF_ATTEMPT_BLOCKED", traceErr.Error())
+			writeJSON(w, http.StatusForbidden, models.APIError{
+				Code:    "SSRF_BLOCKED",
+				Message: "SSRF Blocked: Private IP detected — доступ до локальних та службових IP-адрес заборонено",
+			})
+			return
+		case errors.Is(traceErr, ssrf.ErrBlacklisted):
+			_ = s.Store.WriteAudit(r.Context(), sess.UserID, clientIP, "ANALYZE", req.URL, "BLACKLISTED", traceErr.Error())
+			writeJSON(w, http.StatusForbidden, models.APIError{
+				Code:    "BLACKLISTED",
+				Message: traceErr.Error(),
+			})
+			return
+		case errors.Is(traceErr, context.DeadlineExceeded):
+			if report != nil {
+				_, _ = s.Store.SaveScan(r.Context(), report)
+			}
+			_ = s.Store.WriteAudit(r.Context(), sess.UserID, clientIP, "ANALYZE", req.URL, "TIMEOUT", traceErr.Error())
+			writeJSON(w, http.StatusRequestTimeout, models.APIError{
+				Code:    "TIMEOUT",
+				Message: "перевищено таймаут очікування відповіді цільового сервера",
+			})
+			return
+		default:
+			if report != nil {
+				_, _ = s.Store.SaveScan(r.Context(), report)
+			}
+			_ = s.Store.WriteAudit(r.Context(), sess.UserID, clientIP, "ANALYZE", req.URL, "ERROR", traceErr.Error())
+			writeJSON(w, http.StatusBadGateway, models.APIError{
+				Code:    "UPSTREAM_ERROR",
+				Message: traceErr.Error(),
+			})
+			return
+		}
+	}
+
+	if _, err := s.Store.SaveScan(r.Context(), report); err != nil {
+		writeJSON(w, http.StatusInternalServerError, models.APIError{Code: "STORAGE_ERROR", Message: "не вдалося зберегти звіт сканування"})
+		return
+	}
+	_ = s.Store.WriteAudit(r.Context(), sess.UserID, clientIP, "ANALYZE", report.TargetURL, report.Status, "hops="+strconv.Itoa(report.HopCount))
+	writeJSON(w, http.StatusOK, report)
+}
+
+func (s *Server) handleHistoryList(w http.ResponseWriter, r *http.Request) {
+	sess := sessionFromCtx(r.Context())
+	items, err := s.Store.ListScansByUser(r.Context(), sess.UserID, 50)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, models.APIError{Code: "STORAGE_ERROR", Message: "помилка читання історії"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func (s *Server) handleHistoryDetail(w http.ResponseWriter, r *http.Request) {
+	idStr := r.PathValue("id")
+	scanID, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil || scanID <= 0 {
+		writeJSON(w, http.StatusBadRequest, models.APIError{Code: "INVALID_ID", Message: "некоректний ідентифікатор звіту"})
+		return
+	}
+	report, err := s.Store.GetScanByID(r.Context(), scanID)
+	if err != nil {
+		if errors.Is(err, storage.ErrNotFound) {
+			writeJSON(w, http.StatusNotFound, models.APIError{Code: "NOT_FOUND", Message: "звіт не знайдено"})
+			return
+		}
+		writeJSON(w, http.StatusInternalServerError, models.APIError{Code: "STORAGE_ERROR", Message: "помилка отримання звіту"})
+		return
+	}
+	// Baseline v1.0: ownership check missing here (discovered in Lab 11 manual DAST BOLA/IDOR scenario!)
+	writeJSON(w, http.StatusOK, report)
+}
+
+func (s *Server) handleBlacklistList(w http.ResponseWriter, r *http.Request) {
+	rules, err := s.Store.ListBlacklist(r.Context())
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, models.APIError{Code: "STORAGE_ERROR", Message: "помилка отримання чорного списку"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": rules})
+}
+
+func (s *Server) handleBlacklistCreate(w http.ResponseWriter, r *http.Request) {
+	sess := sessionFromCtx(r.Context())
+	var req struct {
+		Entry     string `json:"entry"`
+		EntryType string `json:"entry_type"`
+		Reason    string `json:"reason"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		writeJSON(w, http.StatusBadRequest, models.APIError{Code: "BAD_REQUEST", Message: "некоректний JSON запит"})
+		return
+	}
+	entry, entryType, err := validator.ValidateBlacklistEntry(req.Entry, req.EntryType)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, models.APIError{Code: "INVALID_RULE", Message: err.Error()})
+		return
+	}
+	reason := strings.TrimSpace(req.Reason)
+	if len(reason) > 255 {
+		reason = reason[:255]
+	}
+
+	rule, err := s.Store.AddBlacklist(r.Context(), entry, entryType, reason, sess.UserID)
+	if err != nil {
+		if errors.Is(err, storage.ErrDuplicate) {
+			writeJSON(w, http.StatusConflict, models.APIError{Code: "DUPLICATE", Message: "таке правило вже існує у чорному списку"})
+			return
+		}
+		writeJSON(w, http.StatusInternalServerError, models.APIError{Code: "STORAGE_ERROR", Message: "не вдалося додати правило"})
+		return
+	}
+	_ = s.Store.WriteAudit(r.Context(), sess.UserID, extractClientIP(r), "BLACKLIST_ADD", entry, "OK", "type="+entryType)
+	writeJSON(w, http.StatusCreated, rule)
+}
+
+func (s *Server) handleBlacklistDelete(w http.ResponseWriter, r *http.Request) {
+	sess := sessionFromCtx(r.Context())
+	idStr := r.PathValue("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil || id <= 0 {
+		writeJSON(w, http.StatusBadRequest, models.APIError{Code: "INVALID_ID", Message: "некоректний ідентифікатор правила"})
+		return
+	}
+	if err := s.Store.DeleteBlacklist(r.Context(), id); err != nil {
+		if errors.Is(err, storage.ErrNotFound) {
+			writeJSON(w, http.StatusNotFound, models.APIError{Code: "NOT_FOUND", Message: "правило не знайдено"})
+			return
+		}
+		writeJSON(w, http.StatusInternalServerError, models.APIError{Code: "STORAGE_ERROR", Message: "помилка видалення правила"})
+		return
+	}
+	_ = s.Store.WriteAudit(r.Context(), sess.UserID, extractClientIP(r), "BLACKLIST_DELETE", strconv.FormatInt(id, 10), "OK", "")
+	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+}
+
+func (s *Server) handleAdminAudit(w http.ResponseWriter, r *http.Request) {
+	logs, err := s.Store.ListAuditLogs(r.Context(), 100)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, models.APIError{Code: "STORAGE_ERROR", Message: "помилка читання журналу аудиту"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": logs})
+}
+
+func (s *Server) handleAdminHistory(w http.ResponseWriter, r *http.Request) {
+	items, err := s.Store.ListAllScans(r.Context(), 100)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, models.APIError{Code: "STORAGE_ERROR", Message: "помилка читання повної історії"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func (s *Server) requireAuth(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		token := extractToken(r)
+		sess, err := s.Auth.Authenticate(r.Context(), token)
+		if err != nil {
+			writeJSON(w, http.StatusUnauthorized, models.APIError{Code: "UNAUTHORIZED", Message: auth.ErrUnauthorized.Error()})
+			return
+		}
+		ctx := context.WithValue(r.Context(), sessionCtxKey, sess)
+		next(w, r.WithContext(ctx))
+	}
+}
+
+func (s *Server) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
+	return s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		sess := sessionFromCtx(r.Context())
+		if sess.Role != "admin" {
+			_ = s.Store.WriteAudit(r.Context(), sess.UserID, extractClientIP(r), "ADMIN_ACCESS_DENIED", r.URL.Path, "FORBIDDEN", "role="+sess.Role)
+			writeJSON(w, http.StatusForbidden, models.APIError{Code: "FORBIDDEN", Message: auth.ErrForbidden.Error()})
+			return
+		}
+		next(w, r)
+	})
+}
+
+func (s *Server) allowRate(userID int64) bool {
+	if s.RateLimit <= 0 {
+		return true
+	}
+	now := time.Now()
+	cutoff := now.Add(-time.Minute)
+
+	s.rlMu.Lock()
+	defer s.rlMu.Unlock()
+	prev := s.rlBuckets[userID]
+	kept := prev[:0]
+	for _, ts := range prev {
+		if ts.After(cutoff) {
+			kept = append(kept, ts)
+		}
+	}
+	if len(kept) >= s.RateLimit {
+		s.rlBuckets[userID] = kept
+		return false
+	}
+	s.rlBuckets[userID] = append(kept, now)
+	return true
+}
+
+func sessionFromCtx(ctx context.Context) *models.Session {
+	sess, _ := ctx.Value(sessionCtxKey).(*models.Session)
+	return sess
+}
+
+func extractToken(r *http.Request) string {
+	authHdr := strings.TrimSpace(r.Header.Get("Authorization"))
+	if strings.HasPrefix(authHdr, AuthBearerTokenPrefix) {
+		return strings.TrimSpace(strings.TrimPrefix(authHdr, AuthBearerTokenPrefix))
+	}
+	if c, err := r.Cookie(auth.SessionCookieName); err == nil && c.Value != "" {
+		return c.Value
+	}
+	return ""
+}
+
+func extractClientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+func decodeJSON(r *http.Request, dst any) error {
+	defer r.Body.Close()
+	limited := io.LimitReader(r.Body, maxRequestBodyBytes)
+	dec := json.NewDecoder(limited)
+	dec.DisallowUnknownFields()
+	return dec.Decode(dst)
+}
+
+func writeJSON(w http.ResponseWriter, status int, payload any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(payload)
+}
