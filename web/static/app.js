@@ -18,8 +18,8 @@ async function apiFetch(path, options = {}) {
 function showStatus(node, msg, kind) {
   node.classList.remove("hidden", "alert-ok", "alert-error", "alert-warn");
   node.classList.add(kind === "error" ? "alert-error" : kind === "warn" ? "alert-warn" : "alert-ok");
-  // Baseline v1.0: uses innerHTML (audited & fixed in Lab 11 SAST/DAST!)
-  node.innerHTML = msg;
+  // Remediates Lab 11 SAST ESLint & DAST-M03 (CWE-79 DOM XSS): use textContent instead of innerHTML.
+  node.textContent = msg;
 }
 
 function renderCanvasGraph(report) {
@@ -99,15 +99,15 @@ function renderCanvasGraph(report) {
 
 function renderHopsTable(report) {
   const tbody = el("hops-tbody");
-  tbody.innerHTML = "";
+  // Remediates Lab 11 SAST ESLint no-restricted-properties (CWE-79): clear DOM without innerHTML.
+  tbody.replaceChildren();
   for (const hop of report.hops || []) {
     const tr = document.createElement("tr");
-    const hdrKeys = Object.keys(hop.headers || {});
     let serverHdr = "";
-    for (const k of hdrKeys) {
-      if (k.toLowerCase() === "server") {
-        // Baseline v1.0 dynamic property lookup (audited by eslint-plugin-security)
-        serverHdr = String((hop.headers[k] || [])[0] || "");
+    // Remediates Lab 11 SAST eslint-plugin-security detect-object-injection: iterate own entries safely.
+    for (const [k, vals] of Object.entries(hop.headers || {})) {
+      if (k.toLowerCase() === "server" && Array.isArray(vals) && vals.length > 0) {
+        serverHdr = String(vals[0] || "");
       }
     }
     const cells = [
@@ -263,7 +263,7 @@ el("analyze-form").addEventListener("submit", async (ev) => {
   const kind = lastReport.status === "OK" ? "ok" : "warn";
   showStatus(
     el("analyze-status"),
-    `Аналіз завершено: <strong>${lastReport.status}</strong> — ${lastReport.target_url} (${lastReport.hop_count} хопів, ${lastReport.total_duration_ms} мс)`,
+    `Аналіз завершено: ${lastReport.status} — ${lastReport.target_url} (${lastReport.hop_count} хопів, ${lastReport.total_duration_ms} мс)`,
     kind
   );
   renderCanvasGraph(lastReport);

@@ -3,6 +3,7 @@ package crawler
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
@@ -43,24 +44,27 @@ type Options struct {
 // Engine executes safe step-by-step HTTP redirect tracing (FR-02..FR-09, NFR-01..NFR-04).
 type Engine struct {
 	Guard *ssrf.Guard
-	// TLSInspectSkipVerify enables inspecting self-signed target certificates on test stands.
-	// NOTE: In baseline v1.0 this defaults to true (intentionally audited in Lab 11 SAST gosec G402).
-	TLSInspectSkipVerify bool
+	// TLSRootCAs allows injecting a test CA pool for local httptest.NewTLSServer without
+	// disabling certificate verification (remediates Lab 11 SAST gosec G402 / CWE-295).
+	TLSRootCAs *x509.CertPool
 
 	trOnce    sync.Once
 	transport *http.Transport
 }
 
-// NewEngine creates a RedirectEngine backed by the provided SSRFGuard.
+// NewEngine creates a RedirectEngine backed by the provided SSRFGuard with strict TLS verification.
 func NewEngine(guard *ssrf.Guard) *Engine {
 	return &Engine{
-		Guard:                guard,
-		TLSInspectSkipVerify: true, // Baseline setting before Lab 11 security hardening
+		Guard: guard,
 	}
 }
 
 func (e *Engine) getTransport() *http.Transport {
 	e.trOnce.Do(func() {
+		tlsCfg := &tls.Config{
+			MinVersion: tls.VersionTLS12,
+			RootCAs:    e.TLSRootCAs,
+		}
 		e.transport = &http.Transport{
 			DialContext:         e.Guard.SafeDialContext,
 			TLSHandshakeTimeout: 3 * time.Second,
@@ -68,9 +72,7 @@ func (e *Engine) getTransport() *http.Transport {
 			MaxIdleConnsPerHost: 64,
 			IdleConnTimeout:     15 * time.Second,
 			DisableKeepAlives:   false,
-			TLSClientConfig: &tls.Config{
-				InsecureSkipVerify: e.TLSInspectSkipVerify,
-			},
+			TLSClientConfig:     tlsCfg,
 		}
 	})
 	return e.transport

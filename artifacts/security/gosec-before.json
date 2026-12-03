@@ -1,0 +1,108 @@
+{
+	"Golang errors": {},
+	"Issues": [
+		{
+			"severity": "HIGH",
+			"confidence": "LOW",
+			"cwe": {
+				"id": "295",
+				"url": "https://cwe.mitre.org/data/definitions/295.html"
+			},
+			"rule_id": "G402",
+			"details": "TLS InsecureSkipVerify may be set to true.",
+			"file": "C:\\Users\\andre\\Desktop\\Projects\\Lab\\Основи програмування захищених інформаційних систем\\redirect-analyzer\\internal\\crawler\\engine.go",
+			"code": "71: \t\t\tTLSClientConfig: \u0026tls.Config{\n72: \t\t\t\tInsecureSkipVerify: e.TLSInspectSkipVerify,\n73: \t\t\t},\n",
+			"line": "72",
+			"column": "25",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "614",
+				"url": "https://cwe.mitre.org/data/definitions/614.html"
+			},
+			"rule_id": "G124",
+			"details": "http.Cookie missing or has insecure Secure, HttpOnly, or SameSite attribute",
+			"file": "C:\\Users\\andre\\Desktop\\Projects\\Lab\\Основи програмування захищених інформаційних систем\\redirect-analyzer\\internal\\api\\server.go",
+			"code": "154: \t_ = s.Auth.Logout(r.Context(), token)\n155: \thttp.SetCookie(w, \u0026http.Cookie{\n156: \t\tName:   auth.SessionCookieName,\n",
+			"line": "155",
+			"column": "32",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "614",
+				"url": "https://cwe.mitre.org/data/definitions/614.html"
+			},
+			"rule_id": "G124",
+			"details": "http.Cookie missing or has insecure Secure, HttpOnly, or SameSite attribute",
+			"file": "C:\\Users\\andre\\Desktop\\Projects\\Lab\\Основи програмування захищених інформаційних систем\\redirect-analyzer\\internal\\api\\server.go",
+			"code": "134: \t// Baseline cookie (HttpOnly omitted intentionally before Lab 11 DAST hardening)\n135: \thttp.SetCookie(w, \u0026http.Cookie{\n136: \t\tName:    auth.SessionCookieName,\n",
+			"line": "135",
+			"column": "32",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "79",
+				"url": "https://cwe.mitre.org/data/definitions/79.html"
+			},
+			"rule_id": "G705",
+			"details": "XSS via taint analysis: (net/http.ResponseWriter).Write",
+			"file": "C:\\Users\\andre\\Desktop\\Projects\\Lab\\Основи програмування захищених інформаційних систем\\redirect-analyzer\\cmd\\mocktarget\\main.go",
+			"code": "88: \t\tw.WriteHeader(http.StatusOK)\n89: \t\t_, _ = w.Write([]byte(\"UA=\" + r.UserAgent()))\n90: \t})\n",
+			"line": "89",
+			"column": "17",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "676",
+				"url": "https://cwe.mitre.org/data/definitions/676.html"
+			},
+			"rule_id": "G114",
+			"details": "Use of net/http serve function that has no support for setting timeouts",
+			"file": "C:\\Users\\andre\\Desktop\\Projects\\Lab\\Основи програмування захищених інформаційних систем\\redirect-analyzer\\cmd\\server\\main.go",
+			"code": "65: \t// Baseline v1.0: http.ListenAndServe without ReadHeaderTimeout (audited in Lab 11 gosec G114)\n66: \tif err := http.ListenAndServe(*addr, srv.Handler()); err != nil {\n67: \t\tlog.Fatalf(\"помилка HTTP сервера: %v\", err)\n",
+			"line": "66",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "276",
+				"url": "https://cwe.mitre.org/data/definitions/276.html"
+			},
+			"rule_id": "G301",
+			"details": "Expect directory permissions to be 0750 or less",
+			"file": "C:\\Users\\andre\\Desktop\\Projects\\Lab\\Основи програмування захищених інформаційних систем\\redirect-analyzer\\cmd\\server\\main.go",
+			"code": "31: \tif dir := filepath.Dir(*dbPath); dir != \"\" \u0026\u0026 dir != \".\" {\n32: \t\tif err := os.MkdirAll(dir, 0o755); err != nil {\n33: \t\t\tlog.Fatalf(\"не вдалося створити каталог БД %s: %v\", dir, err)\n",
+			"line": "32",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		}
+	],
+	"Stats": {
+		"files": 10,
+		"lines": 2475,
+		"nosec": 0,
+		"found": 6
+	},
+	"GosecVersion": "dev"
+}

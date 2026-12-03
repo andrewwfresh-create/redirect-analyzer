@@ -3,6 +3,7 @@ package crawler
 import (
 	"bytes"
 	"context"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"net"
@@ -47,7 +48,13 @@ func newTestEngineWithServer(t *testing.T, srv *httptest.Server, domains ...stri
 			return (&net.Dialer{Timeout: 2 * time.Second}).DialContext(ctx, network, srvHostPort)
 		},
 	}
-	return NewEngine(guard), u.Port()
+	eng := NewEngine(guard)
+	if srv.TLS != nil && srv.Certificate() != nil {
+		pool := x509.NewCertPool()
+		pool.AddCert(srv.Certificate())
+		eng.TLSRootCAs = pool
+	}
+	return eng, u.Port()
 }
 
 func TestEngine_MultiHopRedirectChainAndHeaders(t *testing.T) {
@@ -274,17 +281,24 @@ func TestEngine_TLSInspectionAndTimeout(t *testing.T) {
 	}))
 	defer tlsSrv.Close()
 
-	eng, port := newTestEngineWithServer(t, tlsSrv, "secure.test")
-	rep, err := eng.Trace(context.Background(), fmt.Sprintf("https://secure.test:%s/ok", port), Options{HopTimeout: 2 * time.Second})
+	eng, port := newTestEngineWithServer(t, tlsSrv, "example.com")
+	rep, err := eng.Trace(context.Background(), fmt.Sprintf("https://example.com:%s/ok", port), Options{HopTimeout: 2 * time.Second})
 	if err != nil {
 		t.Fatalf("TLS trace failed: %v", err)
 	}
-	if rep.Hops[0].TLS == nil || rep.Hops[0].TLS.Version == "" {
-		t.Fatalf("expected populated TLS metadata (FR-08), got %+v", rep.Hops[0].TLS)
+	if rep.Hops[0].TLS == nil || rep.Hops[0].TLS.Version == "" || !rep.Hops[0].TLS.Valid {
+		t.Fatalf("expected populated verified TLS metadata (FR-08), got %+v", rep.Hops[0].TLS)
+	}
+
+	// Regression G402 (Lab 11): default Engine without trusted CA must reject untrusted self-signed TLS cert
+	strictEng, _ := newTestEngineWithServer(t, tlsSrv, "example.com")
+	strictEng.TLSRootCAs = nil
+	if _, err := strictEng.Trace(context.Background(), fmt.Sprintf("https://example.com:%s/ok", port), Options{HopTimeout: 2 * time.Second}); err == nil {
+		t.Fatal("regression G402: expected TLS verification error for untrusted self-signed cert")
 	}
 
 	// Timeout test (NFR-02)
-	repTimeout, err := eng.Trace(context.Background(), fmt.Sprintf("https://secure.test:%s/slow", port), Options{HopTimeout: 150 * time.Millisecond})
+	repTimeout, err := eng.Trace(context.Background(), fmt.Sprintf("https://example.com:%s/slow", port), Options{HopTimeout: 150 * time.Millisecond})
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("expected context.DeadlineExceeded, got err=%v", err)
 	}
@@ -312,8 +326,8 @@ func TestEngine_HTTPDowngradeAndMissingLocation(t *testing.T) {
 
 	guard := &ssrf.Guard{
 		Resolver: &fixedResolver{hosts: map[string][]net.IP{
-			"tls.test":   {net.ParseIP("93.184.216.34")},
-			"plain.test": {net.ParseIP("93.184.216.35")},
+			"example.com": {net.ParseIP("93.184.216.34")},
+			"plain.test":  {net.ParseIP("93.184.216.35")},
 		}},
 		DialTimeout: 2 * time.Second,
 		BaseDialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
@@ -324,9 +338,12 @@ func TestEngine_HTTPDowngradeAndMissingLocation(t *testing.T) {
 		},
 	}
 	eng := NewEngine(guard)
+	pool := x509.NewCertPool()
+	pool.AddCert(tlsSrv.Certificate())
+	eng.TLSRootCAs = pool
 
 	// HTTPS -> HTTP downgrade warning (T-1)
-	rep, err := eng.Trace(context.Background(), fmt.Sprintf("https://tls.test:%s/start", tlsU.Port()), Options{MaxHops: 5})
+	rep, err := eng.Trace(context.Background(), fmt.Sprintf("https://example.com:%s/start", tlsU.Port()), Options{MaxHops: 5})
 	if err != nil {
 		t.Fatalf("downgrade trace err: %v", err)
 	}

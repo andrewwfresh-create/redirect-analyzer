@@ -1,0 +1,52 @@
+Results:
+
+
+[C:\Users\andre\Desktop\Projects\Lab\Основи програмування захищених інформаційних систем\redirect-analyzer\internal\crawler\engine.go:72] - G402 (CWE-295): TLS InsecureSkipVerify may be set to true. (Confidence: LOW, Severity: HIGH)
+    71: 			TLSClientConfig: &tls.Config{
+  > 72: 				InsecureSkipVerify: e.TLSInspectSkipVerify,
+    73: 			},
+
+Autofix: 
+
+[C:\Users\andre\Desktop\Projects\Lab\Основи програмування захищених інформаційних систем\redirect-analyzer\internal\api\server.go:155] - G124 (CWE-614): http.Cookie missing or has insecure Secure, HttpOnly, or SameSite attribute (Confidence: HIGH, Severity: MEDIUM)
+    154: 	_ = s.Auth.Logout(r.Context(), token)
+  > 155: 	http.SetCookie(w, &http.Cookie{
+    156: 		Name:   auth.SessionCookieName,
+
+Autofix: 
+
+[C:\Users\andre\Desktop\Projects\Lab\Основи програмування захищених інформаційних систем\redirect-analyzer\internal\api\server.go:135] - G124 (CWE-614): http.Cookie missing or has insecure Secure, HttpOnly, or SameSite attribute (Confidence: HIGH, Severity: MEDIUM)
+    134: 	// Baseline cookie (HttpOnly omitted intentionally before Lab 11 DAST hardening)
+  > 135: 	http.SetCookie(w, &http.Cookie{
+    136: 		Name:    auth.SessionCookieName,
+
+Autofix: 
+
+[C:\Users\andre\Desktop\Projects\Lab\Основи програмування захищених інформаційних систем\redirect-analyzer\cmd\mocktarget\main.go:89] - G705 (CWE-79): XSS via taint analysis: (net/http.ResponseWriter).Write (Confidence: HIGH, Severity: MEDIUM)
+    88: 		w.WriteHeader(http.StatusOK)
+  > 89: 		_, _ = w.Write([]byte("UA=" + r.UserAgent()))
+    90: 	})
+
+Autofix: 
+
+[C:\Users\andre\Desktop\Projects\Lab\Основи програмування захищених інформаційних систем\redirect-analyzer\cmd\server\main.go:66] - G114 (CWE-676): Use of net/http serve function that has no support for setting timeouts (Confidence: HIGH, Severity: MEDIUM)
+    65: 	// Baseline v1.0: http.ListenAndServe without ReadHeaderTimeout (audited in Lab 11 gosec G114)
+  > 66: 	if err := http.ListenAndServe(*addr, srv.Handler()); err != nil {
+    67: 		log.Fatalf("помилка HTTP сервера: %v", err)
+
+Autofix: 
+
+[C:\Users\andre\Desktop\Projects\Lab\Основи програмування захищених інформаційних систем\redirect-analyzer\cmd\server\main.go:32] - G301 (CWE-276): Expect directory permissions to be 0750 or less (Confidence: HIGH, Severity: MEDIUM)
+    31: 	if dir := filepath.Dir(*dbPath); dir != "" && dir != "." {
+  > 32: 		if err := os.MkdirAll(dir, 0o755); err != nil {
+    33: 			log.Fatalf("не вдалося створити каталог БД %s: %v", dir, err)
+
+Autofix: 
+
+Summary:
+  Gosec  : dev
+  Files  : 10
+  Lines  : 2475
+  Nosec  : 0
+  Issues : 6
+

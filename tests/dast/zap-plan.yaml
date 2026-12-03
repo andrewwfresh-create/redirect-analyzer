@@ -1,0 +1,121 @@
+# OWASP ZAP 2.17.1 Automation Framework Plan for RedirectAnalyzer (Lab 11 & Lab 12)
+# Strictly bounded to the isolated local test stand (http://127.0.0.1:18180).
+# Credentials are injected via environment variables so no secrets are stored in this file.
+env:
+  contexts:
+    - name: RedirectAnalyzerLocal
+      urls:
+        - http://127.0.0.1:18180
+      includePaths:
+        - "http://127.0.0.1:18180.*"
+      excludePaths:
+        - "http://127.0.0.1:18180/api/auth/logout.*"
+      authentication:
+        method: json
+        parameters:
+          loginPageUrl: http://127.0.0.1:18180/
+          loginRequestUrl: http://127.0.0.1:18180/api/auth/login
+          loginRequestBody: '{"username":"{%username%}","password":"{%password%}"}'
+        verification:
+          method: response
+          loggedInRegex: '"role":'
+          loggedOutRegex: '"UNAUTHORIZED"'
+          pollFrequency: 60
+          pollUnits: requests
+          pollUrl: http://127.0.0.1:18180/api/auth/me
+          pollPostData: ""
+      sessionManagement:
+        method: cookie
+      users:
+        - name: stand_admin
+          credentials:
+            username: "${ZAP_ADMIN_USER}"
+            password: "${ZAP_ADMIN_PASS}"
+  parameters:
+    failOnError: false
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+      maxBodySizeInBytesToScan: 65536
+
+  - type: openapi
+    parameters:
+      apiFile: "${ZAP_OPENAPI_FILE}"
+      targetUrl: http://127.0.0.1:18180
+      context: RedirectAnalyzerLocal
+      user: stand_admin
+
+  - type: spider
+    parameters:
+      context: RedirectAnalyzerLocal
+      user: stand_admin
+      url: http://127.0.0.1:18180/
+      maxDuration: 1
+      maxDepth: 3
+      maxChildren: 20
+
+  - type: requestor
+    parameters:
+      user: stand_admin
+    requests:
+      - url: http://127.0.0.1:18180/
+        method: GET
+      - url: http://127.0.0.1:18180/health
+        method: GET
+      - url: http://127.0.0.1:18180/static/
+        method: GET
+      - url: http://127.0.0.1:18180/static/app.js
+        method: GET
+      - url: http://127.0.0.1:18180/api/auth/me
+        method: GET
+      - url: http://127.0.0.1:18180/api/analyze
+        method: POST
+        headers:
+          - "Content-Type: application/json"
+        data: '{"url":"http://127.0.0.1:18181/chain/2","max_hops":15,"timeout_sec":3}'
+      - url: http://127.0.0.1:18180/api/history
+        method: GET
+      - url: http://127.0.0.1:18180/api/history/1
+        method: GET
+      - url: http://127.0.0.1:18180/api/admin/blacklist
+        method: GET
+      - url: http://127.0.0.1:18180/api/admin/audit
+        method: GET
+      - url: http://127.0.0.1:18180/api/admin/history
+        method: GET
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 2
+
+  - type: activeScan
+    parameters:
+      context: RedirectAnalyzerLocal
+      user: stand_admin
+      maxRuleDurationInMins: 1
+      maxScanDurationInMins: 3
+      threadPerHost: 2
+      delayInMs: 0
+      addQueryParam: false
+      defaultPolicy: Default Policy
+
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: "${ZAP_REPORT_DIR}"
+      reportFile: "zap-${ZAP_PHASE}.json"
+      reportTitle: "RedirectAnalyzer DAST Report (${ZAP_PHASE})"
+      reportDescription: "Automated OWASP ZAP 2.17.1 DAST scan against isolated local stand 127.0.0.1:18180"
+
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: "${ZAP_REPORT_DIR}"
+      reportFile: "zap-${ZAP_PHASE}.html"
+      reportTitle: "RedirectAnalyzer DAST Report (${ZAP_PHASE})"
+      reportDescription: "Automated OWASP ZAP 2.17.1 DAST scan against isolated local stand 127.0.0.1:18180"

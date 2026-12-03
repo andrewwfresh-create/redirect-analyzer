@@ -7,6 +7,8 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -78,19 +80,58 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/admin/history", s.requireAdmin(s.handleAdminHistory))
 
 	if s.StaticDir != "" {
-		staticSubdir := s.StaticDir + "/static"
-		fs := http.FileServer(http.Dir(staticSubdir))
+		staticSubdir := filepath.Join(s.StaticDir, "static")
+		// Remediates Lab 11 DAST-M04 (CWE-548) without CWE-22 path traversal: wrap http.Dir to reject directories.
+		fs := http.FileServer(noDirListingFS{fs: http.Dir(staticSubdir)})
 		mux.Handle("GET /static/", http.StripPrefix("/static/", fs))
 		mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path != "/" {
 				writeJSON(w, http.StatusNotFound, models.APIError{Code: "NOT_FOUND", Message: "маршрут не знайдено"})
 				return
 			}
-			http.ServeFile(w, r, s.StaticDir+"/index.html")
+			http.ServeFile(w, r, filepath.Join(s.StaticDir, "index.html"))
 		})
 	}
 
-	return mux
+	return withSecurityHeaders(mux)
+}
+
+type noDirListingFS struct {
+	fs http.FileSystem
+}
+
+func (n noDirListingFS) Open(name string) (http.File, error) {
+	f, err := n.fs.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	info, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	if info.IsDir() {
+		_ = f.Close()
+		return nil, os.ErrNotExist
+	}
+	return f, nil
+}
+
+// withSecurityHeaders enforces defense-in-depth HTTP headers (remediates Lab 11 ZAP 10038/10020/10021 & DAST-M04).
+func withSecurityHeaders(next http.Handler) http.Handler {
+	const csp = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", csp)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			w.Header().Set("Cache-Control", "no-store")
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
@@ -131,12 +172,16 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Baseline cookie (HttpOnly omitted intentionally before Lab 11 DAST hardening)
+	// Remediates Lab 11 SAST gosec G124 & ZAP 10010/10054 (CWE-614/1004/1275):
+	// HttpOnly prevents JS cookie theft, SameSite=Lax mitigates CSRF, Secure enforces secure transport/origin.
 	http.SetCookie(w, &http.Cookie{
-		Name:    auth.SessionCookieName,
-		Value:   sess.Token,
-		Path:    "/",
-		Expires: sess.ExpiresAt,
+		Name:     auth.SessionCookieName,
+		Value:    sess.Token,
+		Path:     "/",
+		Expires:  sess.ExpiresAt,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
 	})
 
 	_ = s.Store.WriteAudit(r.Context(), sess.UserID, extractClientIP(r), "LOGIN", "", "OK", "role="+sess.Role)
@@ -153,10 +198,13 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 	sess := sessionFromCtx(r.Context())
 	_ = s.Auth.Logout(r.Context(), token)
 	http.SetCookie(w, &http.Cookie{
-		Name:   auth.SessionCookieName,
-		Value:  "",
-		Path:   "/",
-		MaxAge: -1,
+		Name:     auth.SessionCookieName,
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
 	})
 	_ = s.Store.WriteAudit(r.Context(), sess.UserID, extractClientIP(r), "LOGOUT", "", "OK", "")
 	writeJSON(w, http.StatusOK, map[string]string{"status": "logged_out"})
@@ -283,7 +331,14 @@ func (s *Server) handleHistoryDetail(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, models.APIError{Code: "STORAGE_ERROR", Message: "помилка отримання звіту"})
 		return
 	}
-	// Baseline v1.0: ownership check missing here (discovered in Lab 11 manual DAST BOLA/IDOR scenario!)
+	// Remediates Lab 11 DAST-M01 (CWE-639 / OWASP API1 BOLA/IDOR):
+	// enforce scan ownership so regular users can access only their own reports (admin has full access).
+	sess := sessionFromCtx(r.Context())
+	if report.UserID != sess.UserID && sess.Role != "admin" {
+		_ = s.Store.WriteAudit(r.Context(), sess.UserID, extractClientIP(r), "HISTORY_ACCESS_DENIED", r.URL.Path, "SECURITY_ALERT: IDOR_ATTEMPT_BLOCKED", "owner_id="+strconv.FormatInt(report.UserID, 10))
+		writeJSON(w, http.StatusForbidden, models.APIError{Code: "FORBIDDEN", Message: "доступ до чужого звіту сканування заборонено"})
+		return
+	}
 	writeJSON(w, http.StatusOK, report)
 }
 

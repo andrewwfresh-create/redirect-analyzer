@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"flag"
 	"log"
 	"net/http"
@@ -29,12 +31,21 @@ func main() {
 	flag.Parse()
 
 	if dir := filepath.Dir(*dbPath); dir != "" && dir != "." {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+		// Remediates Lab 11 SAST gosec G301 (CWE-276): restrict database directory mode to 0750.
+		if err := os.MkdirAll(dir, 0o750); err != nil {
 			log.Fatalf("не вдалося створити каталог БД %s: %v", dir, err)
 		}
 	}
 
-	auditSalt := envOrDefault("RA_AUDIT_SALT", "vntu-local-test-salt")
+	auditSalt := os.Getenv("RA_AUDIT_SALT")
+	if auditSalt == "" {
+		// Remediates Lab 11 secret-hygiene finding: generate ephemeral CSPRNG salt instead of literal.
+		buf := make([]byte, 32)
+		if _, err := rand.Read(buf); err != nil {
+			log.Fatalf("не вдалося згенерувати сіль журналу аудиту: %v", err)
+		}
+		auditSalt = hex.EncodeToString(buf)
+	}
 	store, err := storage.Open(*dbPath, auditSalt)
 	if err != nil {
 		log.Fatalf("помилка ініціалізації сховища: %v", err)
@@ -61,9 +72,17 @@ func main() {
 	srv := api.NewServer(store, authSvc, engine, *staticDir, *openAPIPath)
 	srv.RateLimit = *rateLimit
 
+	// Remediates Lab 11 SAST gosec G114 (CWE-676): enforce explicit HTTP server timeouts.
+	httpSrv := &http.Server{
+		Addr:              *addr,
+		Handler:           srv.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
 	log.Printf("RedirectAnalyzer слухає на http://%s (DB=%s, RateLimit=%d/min)", *addr, *dbPath, *rateLimit)
-	// Baseline v1.0: http.ListenAndServe without ReadHeaderTimeout (audited in Lab 11 gosec G114)
-	if err := http.ListenAndServe(*addr, srv.Handler()); err != nil {
+	if err := httpSrv.ListenAndServe(); err != nil {
 		log.Fatalf("помилка HTTP сервера: %v", err)
 	}
 }

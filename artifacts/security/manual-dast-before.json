@@ -1,0 +1,96 @@
+{
+  "tool": "manual-dast-business-logic-suite",
+  "phase": "before",
+  "revision": "bc43609",
+  "timestamp": "2026-12-03T20:37:39.336123+00:00",
+  "target": "http://127.0.0.1:18180",
+  "total_scenarios": 5,
+  "confirmed_findings": 4,
+  "passed_controls": 1,
+  "scenarios": [
+    {
+      "id": "DAST-M01",
+      "title": "Перевірка контролю власника ресурсу GET /api/history/{id} (CWE-639 / BOLA-IDOR)",
+      "cwe": "CWE-639",
+      "severity": "HIGH",
+      "request": "GET /api/history/1 (active user2 session, owner=user1)",
+      "expected": "HTTP 403 Forbidden для user2; HTTP 200 для власника user1 і ролі admin",
+      "actual_status": {
+        "user2": 200,
+        "owner_user1": 200,
+        "admin1": 200
+      },
+      "response_excerpt": "{\"id\":1,\"user_id\":1,\"target_url\":\"http://127.0.0.1:18181/chain/2\",\"final_url\":\"http://127.0.0.1:18181/final\",\"status\":\"OK\",\"hop_count\":3,\"total_duration_ms\":1,\"hops\":[{\"hop_index\":1,\"url\":\"http://127.0.0.1:18181/chain/2\",\"resolved_ip\":\"127.",
+      "vulnerable": true,
+      "verdict": "CONFIRMED_FINDING (IDOR: user2 отримав чужий звіт)"
+    },
+    {
+      "id": "DAST-M02",
+      "title": "Захисні атрибути сесійного cookie ra_session (CWE-1004 / CWE-1275)",
+      "cwe": "CWE-1004",
+      "severity": "MEDIUM",
+      "request": "POST /api/auth/login (user1)",
+      "expected": "Наявність прапорців HttpOnly та SameSite=Lax у заголовку Set-Cookie",
+      "actual_header": "ra_session=[REDACTED_SESSION_TOKEN]; Path=/; Expires=Fri, 04 Dec 2026 20:37:35 GMT",
+      "flags": {
+        "HttpOnly": false,
+        "SameSite": false
+      },
+      "vulnerable": true,
+      "verdict": "CONFIRMED_FINDING (відсутні HttpOnly / SameSite)"
+    },
+    {
+      "id": "DAST-M03",
+      "title": "Безпечний рендеринг статусу в DOM (#analyze-status, CWE-79)",
+      "cwe": "CWE-79",
+      "severity": "HIGH",
+      "request": "Web UI / -> POST /api/analyze із параметром ?marker=<b>DOM_HTML_PROBE</b>",
+      "expected": "textContent без створення дочірніх HTML-вузлів (injectedBCount=0)",
+      "actual_dom": {
+        "childElementCount": 2,
+        "injectedBCount": 1,
+        "innerHTML": "Аналіз завершено: <strong>OK</strong> — http://127.0.0.1:18181/final?marker=<b>DOM_HTML_PROBE</b> (1 хопів, 0 мс)",
+        "textContent": "Аналіз завершено: OK — http://127.0.0.1:18181/final?marker=DOM_HTML_PROBE (1 хопів, 0 мс)"
+      },
+      "vulnerable": true,
+      "verdict": "CONFIRMED_FINDING (HTML-розмітка з URL рендериться в DOM через innerHTML)"
+    },
+    {
+      "id": "DAST-M04",
+      "title": "HTTP-заголовки безпеки (CSP, nosniff, X-Frame-Options, Cache-Control) та заборона лістингу /static/",
+      "cwe": "CWE-693 / CWE-548",
+      "severity": "MEDIUM",
+      "request": "GET /, GET /api/history, GET /static/",
+      "expected": "Усі захисні заголовки присутні; GET /static/ повертає 403/404",
+      "actual_checks": {
+        "Content-Security-Policy": false,
+        "X-Content-Type-Options": false,
+        "X-Frame-Options": false,
+        "Referrer-Policy": false,
+        "API_Cache-Control_NoStore": false,
+        "StaticDirListingDisabled": false
+      },
+      "static_dir_status": 200,
+      "static_dir_excerpt": "<!doctype html>\n<meta name=\"viewport\" content=\"width=device-width\">\n<pre>\n<a href=\"app.js\">app.js</a>\n<a href=\"graph_logic.js\">graph_logic.j",
+      "vulnerable": true,
+      "verdict": "CONFIRMED_FINDING (відсутні заголовки безпеки та відкритий лістинг /static/)"
+    },
+    {
+      "id": "DAST-M05",
+      "title": "Вертикальний RBAC (user1 -> /api/admin/*), відмова без токена та SSRF-фільтр (169.254.169.254)",
+      "cwe": "CWE-862 / CWE-918",
+      "severity": "HIGH",
+      "request": "Unauth GET /api/history; user1 -> /api/admin/*; user1 -> SSRF metadata",
+      "expected": "401 без сесії; 403 на /api/admin/*; 403 на 169.254.169.254",
+      "actual_status": {
+        "unauth": 401,
+        "rbac_audit": 403,
+        "rbac_bl": 403,
+        "ssrf": 403
+      },
+      "ssrf_excerpt": "{\"code\":\"SSRF_BLOCKED\",\"message\":\"SSRF Blocked: Private IP detected — доступ до локальних та службових IP-адрес заборонено\"}\n",
+      "vulnerable": false,
+      "verdict": "PASS (захищено)"
+    }
+  ]
+}

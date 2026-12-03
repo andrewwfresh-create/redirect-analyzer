@@ -72,6 +72,7 @@ export function buildGraphLayout(report) {
   const edges = [];
 
   for (let i = 0; i < hops.length; i++) {
+    // eslint-disable-next-line security/detect-object-injection -- FP-01 (Lab 11 Registry): bounded numeric loop index on verified Array
     const hop = hops[i];
     const x = CANVAS_PADDING + i * (NODE_WIDTH + NODE_GAP);
     const y = 62;

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
+	"html"
 	"log"
 	"net/http"
 	"strconv"
@@ -81,12 +82,14 @@ func main() {
 		}
 	})
 
-	// /echo-ua reflects the received User-Agent header (FR-09)
+	// /echo-ua reflects the received User-Agent header safely (FR-09; remediates gosec G705)
 	mux.HandleFunc("/echo-ua", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Received-UA", r.UserAgent())
-		w.Header().Set("Content-Type", "text/plain")
+		safeUA := html.EscapeString(r.UserAgent())
+		w.Header().Set("X-Received-UA", safeUA)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("UA=" + r.UserAgent()))
+		_, _ = fmt.Fprintf(w, "UA=%s", safeUA)
 	})
 
 	// /final terminal destination
