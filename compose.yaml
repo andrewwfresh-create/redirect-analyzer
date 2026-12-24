@@ -1,0 +1,24 @@
+services:
+  redirect-analyzer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      RA_ADDR: "0.0.0.0:8080"
+      RA_DB_PATH: "/app/data/redirect_analyzer.db"
+      RA_RATE_LIMIT: "60"
+      RA_SEED_DEMO: "true"
+      RA_AUDIT_SALT: "${RA_AUDIT_SALT:-}"
+    volumes:
+      - ra_data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  ra_data:

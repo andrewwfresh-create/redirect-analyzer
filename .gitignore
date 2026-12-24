@@ -13,5 +13,9 @@ data/*.db-wal
 # Node modules
 node_modules/
 
+# Local environment secrets
+.env
+.env.local
+
 # Temporary runtime artifacts
 artifacts/tmp/

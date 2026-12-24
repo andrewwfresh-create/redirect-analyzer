@@ -288,6 +288,7 @@ func (e *Engine) Trace(ctx context.Context, startURL string, opts Options) (*mod
 			loc := strings.TrimSpace(resp.Header.Get("Location"))
 			if loc == "" {
 				hop.Warnings = append(hop.Warnings, "Статус 3xx без обов'язкового заголовка Location")
+				hop.Explanation = explainHop(resp.StatusCode, "", currentURL, nil)
 				report.Hops = append(report.Hops, hop)
 				report.Status = "OK"
 				report.FinalURL = currentURL.String()
@@ -295,16 +296,20 @@ func (e *Engine) Trace(ctx context.Context, startURL string, opts Options) (*mod
 			}
 			hop.RedirectType = "http_3xx"
 			hop.Location = loc
-			report.Hops = append(report.Hops, hop)
 
 			nextRaw, err := url.Parse(loc)
 			if err != nil {
+				hop.Explanation = explainHop(resp.StatusCode, "http_3xx", currentURL, nil)
+				report.Hops = append(report.Hops, hop)
 				report.Status = "ERROR"
 				report.StatusMessage = fmt.Sprintf("Некоректний заголовок Location: %v", err)
 				report.FinalURL = currentURL.String()
 				break
 			}
 			resolvedNext := currentURL.ResolveReference(nextRaw)
+			hop.Explanation = explainHop(resp.StatusCode, "http_3xx", currentURL, resolvedNext)
+			report.Hops = append(report.Hops, hop)
+
 			if _, err := validator.ValidateURL(resolvedNext.String()); err != nil {
 				report.Status = "ERROR"
 				report.StatusMessage = fmt.Sprintf("Заборонена ціль перенаправлення: %v", err)
@@ -330,16 +335,20 @@ func (e *Engine) Trace(ctx context.Context, startURL string, opts Options) (*mod
 			if metaTarget := ExtractMetaRefreshURL(string(bodyBytes)); metaTarget != "" {
 				hop.RedirectType = "meta_refresh"
 				hop.Location = metaTarget
-				report.Hops = append(report.Hops, hop)
 
 				nextRaw, err := url.Parse(metaTarget)
 				if err != nil {
+					hop.Explanation = explainHop(resp.StatusCode, "meta_refresh", currentURL, nil)
+					report.Hops = append(report.Hops, hop)
 					report.Status = "ERROR"
 					report.StatusMessage = fmt.Sprintf("Некоректний URL у meta-refresh: %v", err)
 					report.FinalURL = currentURL.String()
 					break
 				}
 				resolvedNext := currentURL.ResolveReference(nextRaw)
+				hop.Explanation = explainHop(resp.StatusCode, "meta_refresh", currentURL, resolvedNext)
+				report.Hops = append(report.Hops, hop)
+
 				if _, err := validator.ValidateURL(resolvedNext.String()); err != nil {
 					report.Status = "ERROR"
 					report.StatusMessage = fmt.Sprintf("Заборонена ціль meta-refresh: %v", err)
@@ -362,6 +371,7 @@ func (e *Engine) Trace(ctx context.Context, startURL string, opts Options) (*mod
 		}
 
 		// Terminal response reached (2xx, 4xx, 5xx)
+		hop.Explanation = explainHop(resp.StatusCode, "", currentURL, nil)
 		report.Hops = append(report.Hops, hop)
 		report.FinalURL = currentURL.String()
 		break
@@ -438,6 +448,61 @@ func isRedirectStatus(code int) bool {
 	default:
 		return false
 	}
+}
+
+// explainHop produces a clear human-readable Ukrainian explanation of the HTTP transition semantics (Topic #36).
+func explainHop(code int, redirectType string, currURL, nextURL *url.URL) string {
+	var base string
+	if redirectType == "meta_refresh" {
+		base = "HTML meta-refresh: клієнтське перенаправлення через тег <meta http-equiv=\"refresh\">"
+	} else {
+		switch code {
+		case http.StatusMovedPermanently:
+			base = "301 Moved Permanently: постійне перенаправлення (кешується клієнтом)"
+		case http.StatusFound:
+			base = "302 Found: тимчасове перенаправлення"
+		case http.StatusSeeOther:
+			base = "303 See Other: перехід на інший ресурс методом GET"
+		case http.StatusTemporaryRedirect:
+			base = "307 Temporary Redirect: тимчасове перенаправлення зі збереженням HTTP-методу"
+		case http.StatusPermanentRedirect:
+			base = "308 Permanent Redirect: постійне перенаправлення зі збереженням HTTP-методу"
+		default:
+			switch {
+			case code >= 200 && code <= 299:
+				return fmt.Sprintf("%d: успішна кінцева відповідь ланцюжка перенаправлень", code)
+			case code >= 400 && code <= 499:
+				return fmt.Sprintf("%d: помилка клієнта на кінцевому вузлі", code)
+			case code >= 500 && code <= 599:
+				return fmt.Sprintf("%d: помилка цільового сервера на кінцевому вузлі", code)
+			default:
+				return fmt.Sprintf("HTTP %d: завершення трасування", code)
+			}
+		}
+	}
+
+	if currURL == nil || nextURL == nil {
+		return base
+	}
+
+	var notes []string
+	currHost := strings.ToLower(currURL.Hostname())
+	nextHost := strings.ToLower(nextURL.Hostname())
+	if currHost != nextHost {
+		notes = append(notes, fmt.Sprintf("міждоменний перехід %s -> %s", currHost, nextHost))
+	} else {
+		notes = append(notes, "внутрішньодоменний перехід")
+	}
+
+	currScheme := strings.ToLower(currURL.Scheme)
+	nextScheme := strings.ToLower(nextURL.Scheme)
+	if currScheme == "http" && nextScheme == "https" {
+		notes = append(notes, "підвищення захисту HTTP -> HTTPS")
+	} else if currScheme == "https" && nextScheme == "http" {
+		notes = append(notes, "пониження протоколу HTTPS -> HTTP (ризик MitM)")
+	}
+
+	return base + " (" + strings.Join(notes, "; ") + ")"
 }
 
 func extractTLSInfo(state *tls.ConnectionState) *models.TLSInfo {

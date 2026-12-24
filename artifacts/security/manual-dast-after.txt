@@ -1,4 +1,4 @@
-=== Manual DAST Security Scenarios | Phase=after | Rev=d89f28d | Target=http://127.0.0.1:18180 ===
+=== Manual DAST Security Scenarios | Phase=after | Rev=84f7ad3 | Target=http://127.0.0.1:18180 ===
 Total: 5 | Confirmed findings: 0 | Passed: 5
 
 [DAST-M01] (HIGH / CWE-639) Перевірка контролю власника ресурсу GET /api/history/{id} (CWE-639 / BOLA-IDOR)

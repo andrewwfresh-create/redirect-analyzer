@@ -350,11 +350,45 @@ func TestEngine_HTTPDowngradeAndMissingLocation(t *testing.T) {
 	if rep.Status != "OK" || len(rep.Warnings) == 0 || !strings.Contains(rep.Warnings[0], "HTTP Downgrade") {
 		t.Fatalf("expected HTTP Downgrade warning (T-1), got warnings=%v", rep.Warnings)
 	}
+	if len(rep.Hops) < 2 || !strings.Contains(rep.Hops[0].Explanation, "302 Found") || !strings.Contains(rep.Hops[0].Explanation, "пониження протоколу HTTPS -> HTTP") {
+		t.Fatalf("expected Ukrainian transition explanation with downgrade note, got %q", rep.Hops[0].Explanation)
+	}
+	if !strings.Contains(rep.Hops[1].Explanation, "успішна кінцева відповідь") {
+		t.Fatalf("expected terminal hop explanation, got %q", rep.Hops[1].Explanation)
+	}
 
 	// 302 without Location header handled gracefully
 	repNoLoc, err := eng.Trace(context.Background(), fmt.Sprintf("http://plain.test:%s/noloc", httpU.Port()), Options{MaxHops: 5})
 	if err != nil || repNoLoc.Status != "OK" || repNoLoc.HopCount != 1 {
 		t.Fatalf("expected graceful stop on 302 without Location, got status=%s hops=%d err=%v", repNoLoc.Status, repNoLoc.HopCount, err)
+	}
+}
+
+func TestExplainHop_AllRedirectAndTerminalCodes(t *testing.T) {
+	uHTTP, _ := url.Parse("http://a.test/start")
+	uHTTPS, _ := url.Parse("https://b.test/end")
+	uSame, _ := url.Parse("http://a.test/next")
+
+	cases := []struct {
+		code  int
+		rtype string
+		curr  *url.URL
+		next  *url.URL
+		want  string
+	}{
+		{http.StatusMovedPermanently, "http_3xx", uHTTP, uHTTPS, "підвищення захисту HTTP -> HTTPS"},
+		{http.StatusSeeOther, "http_3xx", uHTTP, uSame, "внутрішньодоменний перехід"},
+		{http.StatusTemporaryRedirect, "http_3xx", uHTTPS, uHTTP, "пониження протоколу HTTPS -> HTTP"},
+		{http.StatusPermanentRedirect, "http_3xx", uHTTP, uSame, "308 Permanent Redirect"},
+		{http.StatusOK, "meta_refresh", uHTTP, uHTTPS, "HTML meta-refresh"},
+		{http.StatusNotFound, "", uHTTP, nil, "помилка клієнта"},
+		{http.StatusBadGateway, "", uHTTP, nil, "помилка цільового сервера"},
+	}
+	for _, tc := range cases {
+		got := explainHop(tc.code, tc.rtype, tc.curr, tc.next)
+		if !strings.Contains(got, tc.want) {
+			t.Errorf("explainHop(%d, %q) = %q, want substring %q", tc.code, tc.rtype, got, tc.want)
+		}
 	}
 }
 

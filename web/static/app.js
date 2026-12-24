@@ -116,6 +116,7 @@ function renderHopsTable(report) {
       hop.url,
       hop.resolved_ip || "—",
       hop.location || (serverHdr ? `Server: ${serverHdr}` : "—"),
+      hop.explanation || "—",
       String(hop.response_time_ms),
       (hop.warnings || []).join("; ") || "—",
     ];
@@ -135,11 +136,25 @@ async function loadHistory() {
   tbody.textContent = "";
   for (const item of res.data.items || []) {
     const tr = document.createElement("tr");
+    tr.title = "Натисніть, щоб відкрити повний звіт перевірки";
+    tr.style.cursor = "pointer";
     for (const val of [item.id, item.target_url, item.final_url, item.status, item.hop_count, item.total_duration_ms]) {
       const td = document.createElement("td");
       td.textContent = String(val);
       tr.appendChild(td);
     }
+    tr.addEventListener("click", async () => {
+      const det = await apiFetch(`/api/history/${item.id}`);
+      if (!det.ok) {
+        showStatus(el("analyze-status"), det.data.message || "Не вдалося відкрити звіт", "error");
+        return;
+      }
+      lastReport = det.data;
+      el("export-json-btn").disabled = false;
+      el("result-card").classList.remove("hidden");
+      renderCanvasGraph(lastReport);
+      renderHopsTable(lastReport);
+    });
     tbody.appendChild(tr);
   }
 }

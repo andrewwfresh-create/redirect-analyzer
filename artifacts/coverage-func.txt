@@ -7,13 +7,14 @@ redirect-analyzer/internal/auth/auth.go:101:		generateToken		75.0%
 redirect-analyzer/internal/crawler/engine.go:56:	NewEngine		100.0%
 redirect-analyzer/internal/crawler/engine.go:62:	getTransport		100.0%
 redirect-analyzer/internal/crawler/engine.go:82:	CloseIdleConnections	0.0%
-redirect-analyzer/internal/crawler/engine.go:89:	Trace			82.4%
-redirect-analyzer/internal/crawler/engine.go:376:	SanitizeHeaders		87.5%
-redirect-analyzer/internal/crawler/engine.go:399:	redactSetCookie		75.0%
-redirect-analyzer/internal/crawler/engine.go:414:	ExtractMetaRefreshURL	70.0%
-redirect-analyzer/internal/crawler/engine.go:430:	isRedirectStatus	100.0%
-redirect-analyzer/internal/crawler/engine.go:443:	extractTLSInfo		89.5%
-redirect-analyzer/internal/crawler/engine.go:473:	tlsVersionName		33.3%
+redirect-analyzer/internal/crawler/engine.go:89:	Trace			81.1%
+redirect-analyzer/internal/crawler/engine.go:386:	SanitizeHeaders		87.5%
+redirect-analyzer/internal/crawler/engine.go:409:	redactSetCookie		75.0%
+redirect-analyzer/internal/crawler/engine.go:424:	ExtractMetaRefreshURL	70.0%
+redirect-analyzer/internal/crawler/engine.go:440:	isRedirectStatus	100.0%
+redirect-analyzer/internal/crawler/engine.go:454:	explainHop		96.6%
+redirect-analyzer/internal/crawler/engine.go:508:	extractTLSInfo		89.5%
+redirect-analyzer/internal/crawler/engine.go:538:	tlsVersionName		33.3%
 redirect-analyzer/internal/ssrf/guard.go:37:		WithIPCallback		0.0%
 redirect-analyzer/internal/ssrf/guard.go:55:		init			100.0%
 redirect-analyzer/internal/ssrf/guard.go:88:		NewGuard		66.7%
@@ -24,4 +25,4 @@ redirect-analyzer/internal/validator/url.go:36:		ValidateURL		94.7%
 redirect-analyzer/internal/validator/url.go:72:		ValidateAnalyzeOptions	94.7%
 redirect-analyzer/internal/validator/url.go:106:	ValidateBlacklistEntry	88.9%
 redirect-analyzer/internal/validator/url.go:140:	NormalizeURL		92.3%
-total:							(statements)		83.6%
+total:							(statements)		83.9%

@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -30,7 +31,11 @@ type Store struct {
 // Open initializes the SQLite database with WAL mode, foreign keys, and schema migrations.
 func Open(dsn string, ipSalt string) (*Store, error) {
 	if ipSalt == "" {
-		ipSalt = "default-audit-salt"
+		buf := make([]byte, 32)
+		if _, err := rand.Read(buf); err != nil {
+			return nil, fmt.Errorf("не вдалося згенерувати сіль журналу аудиту: %w", err)
+		}
+		ipSalt = hex.EncodeToString(buf)
 	}
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {

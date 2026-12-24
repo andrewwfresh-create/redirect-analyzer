@@ -24,23 +24,22 @@ $TmpDir = Join-Path $RepoRoot "artifacts\tmp\zap_$Phase"
 $ZapHome = Join-Path $TmpDir "zaphome"
 New-Item -ItemType Directory -Force -Path $OutDir, $BinDir, $TmpDir, $ZapHome | Out-Null
 
-$defaultTools = Join-Path $env:USERPROFILE ".gemini\antigravity\brain\4d301bdf-e80a-4435-b48f-6cd75ec069ee\scratch\tools"
 if (-not $JavaExe) {
     $cmdJava = Get-Command "java" -ErrorAction SilentlyContinue
     if ($cmdJava) { $JavaExe = $cmdJava.Source }
-    elseif (Test-Path (Join-Path $defaultTools "jre17\jdk-17.0.21.1+2-jre\bin\java.exe")) {
-        $JavaExe = Join-Path $defaultTools "jre17\jdk-17.0.21.1+2-jre\bin\java.exe"
+    elseif ($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME "bin\java.exe"))) {
+        $JavaExe = Join-Path $env:JAVA_HOME "bin\java.exe"
     } else {
-        Write-Error "Java 17+ runtime not found. Pass -JavaExe."
+        Write-Error "Java 17+ runtime not found. Put java on PATH, set JAVA_HOME, or pass -JavaExe."
         exit 2
     }
 }
 if (-not $ZapDir) {
     if ($env:ZAP_HOME -and (Test-Path $env:ZAP_HOME)) { $ZapDir = $env:ZAP_HOME }
-    elseif (Test-Path (Join-Path $defaultTools "zap\ZAP_2.17.1")) {
-        $ZapDir = Join-Path $defaultTools "zap\ZAP_2.17.1"
+    elseif (Test-Path "C:\Program Files\ZAP\Zed Attack Proxy") {
+        $ZapDir = "C:\Program Files\ZAP\Zed Attack Proxy"
     } else {
-        Write-Error "OWASP ZAP directory not found. Pass -ZapDir or set ZAP_HOME."
+        Write-Error "OWASP ZAP directory not found. Set ZAP_HOME or pass -ZapDir."
         exit 2
     }
 }

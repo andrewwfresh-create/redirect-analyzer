@@ -1,8 +1,8 @@
 {
   "tool": "manual-dast-business-logic-suite",
   "phase": "after",
-  "revision": "d89f28d",
-  "timestamp": "2026-12-03T20:58:38.596549+00:00",
+  "revision": "84f7ad3",
+  "timestamp": "2026-12-24T23:01:58.287331+00:00",
   "target": "http://127.0.0.1:18180",
   "total_scenarios": 5,
   "confirmed_findings": 0,
@@ -31,7 +31,7 @@
       "severity": "MEDIUM",
       "request": "POST /api/auth/login (user1)",
       "expected": "Наявність прапорців HttpOnly та SameSite=Lax у заголовку Set-Cookie",
-      "actual_header": "ra_session=[REDACTED_SESSION_TOKEN]; Path=/; Expires=Fri, 04 Dec 2026 20:58:35 GMT; HttpOnly; Secure; SameSite=Lax",
+      "actual_header": "ra_session=[REDACTED_SESSION_TOKEN]; Path=/; Expires=Fri, 25 Dec 2026 23:01:54 GMT; HttpOnly; Secure; SameSite=Lax",
       "flags": {
         "HttpOnly": true,
         "SameSite": true

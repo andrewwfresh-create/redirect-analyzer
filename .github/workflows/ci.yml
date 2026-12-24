@@ -1,0 +1,50 @@
+name: RedirectAnalyzer CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go 1.26
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Verify gofmt
+        run: test -z "$(gofmt -l .)"
+
+      - name: Run Go unit & integration tests with race detector
+        env:
+          CGO_ENABLED: "1"
+        run: go test -race -count=1 -shuffle=on -coverprofile=coverage.out ./internal/...
+
+      - name: Check minimum coverage (NFR-05 >= 75%)
+        run: go tool cover -func=coverage.out | tail -n 5
+
+      - name: Run pure-JS unit tests & ESLint security audit
+        run: |
+          npm ci
+          npm run test:js
+          npx eslint web/static
+
+      - name: Run Go SAST (gosec) & SCA (govulncheck)
+        run: |
+          go install github.com/securego/gosec/v2/cmd/gosec@latest
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          gosec ./...
+          govulncheck ./...
+
+      - name: Run Secret Hygiene Check
+        run: python3 scripts/run-secrets.py --phase after

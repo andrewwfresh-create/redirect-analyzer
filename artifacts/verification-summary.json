@@ -1,0 +1,98 @@
+﻿{
+    "revision":  "84f7ad3",
+    "timestamp_utc":  "2026-12-24T23:01:58.6823391Z",
+    "go_version":  "go version go1.25.5 windows/amd64",
+    "node_version":  "v24.14.0",
+    "counts":  {
+                   "passed":  9,
+                   "failed":  0,
+                   "not_applicable":  3,
+                   "total":  12
+               },
+    "checks":  [
+                   {
+                       "name":  "Go Formatting (gofmt)",
+                       "category":  "CodeStyle",
+                       "status":  "PASS",
+                       "details":  "All Go source files conform to gofmt.",
+                       "artifact":  ""
+                   },
+                   {
+                       "name":  "Unit Tests (Go + JS) \u0026 Benchmark",
+                       "category":  "Unit",
+                       "status":  "PASS",
+                       "details":  "Go unit tests, NFR-01 benchmark, and Node.js ES-module tests passed.",
+                       "artifact":  "artifacts/unit-go.json, artifacts/unit-js.txt, artifacts/bench-go.txt"
+                   },
+                   {
+                       "name":  "Integration \u0026 Security Regression Tests",
+                       "category":  "Integration",
+                       "status":  "PASS",
+                       "details":  "All integration/regression suites passed; total:\t\t\t\t\t\t\t(statements)\t\t79.1%",
+                       "artifact":  "artifacts/integration-go.json, artifacts/coverage-all-func.txt"
+                   },
+                   {
+                       "name":  "Go Data Race Detector (-race)",
+                       "category":  "Concurrency",
+                       "status":  "NOT_APPLICABLE",
+                       "details":  "Local Windows environment has CGO_ENABLED=0 without GCC; 50-goroutine concurrency verified in integration tests and -race configured in Linux CI (.github/workflows/ci.yml).",
+                       "artifact":  ""
+                   },
+                   {
+                       "name":  "Browser E2E Suite (Chrome Selenium)",
+                       "category":  "E2E",
+                       "status":  "PASS",
+                       "details":  "5/5 E2E user, Canvas, SSRF, and RBAC scenarios passed.",
+                       "artifact":  "artifacts/e2e-results.json, artifacts/e2e_canvas_graph.png"
+                   },
+                   {
+                       "name":  "SAST Go (gosec)",
+                       "category":  "SAST",
+                       "status":  "PASS",
+                       "details":  "0 issues across 10 files (2678 lines).",
+                       "artifact":  "artifacts/security/gosec-after.json"
+                   },
+                   {
+                       "name":  "SAST JavaScript (ESLint security)",
+                       "category":  "SAST",
+                       "status":  "PASS",
+                       "details":  "0 errors, 0 warnings across 2 frontend ES modules (1 documented FP-01).",
+                       "artifact":  "artifacts/security/eslint-after.json"
+                   },
+                   {
+                       "name":  "SCA Dependencies (govulncheck)",
+                       "category":  "SCA",
+                       "status":  "PASS",
+                       "details":  "0 vulnerabilities in 3rd-party Go modules (stdlib advisories for go1.25.5 tracked as residual toolchain risk in Dockerfile/CI).",
+                       "artifact":  "artifacts/security/govulncheck-after.txt"
+                   },
+                   {
+                       "name":  "Secret Hygiene Scan",
+                       "category":  "Secrets",
+                       "status":  "PASS",
+                       "details":  "0 secret findings across 39 git-tracked files.",
+                       "artifact":  "artifacts/security/secrets-after.json"
+                   },
+                   {
+                       "name":  "DAST AuthZ/IDOR/XSS/Headers Suite",
+                       "category":  "DAST",
+                       "status":  "PASS",
+                       "details":  "5/5 authorization, cookie, DOM XSS, security headers, and SSRF scenarios passed.",
+                       "artifact":  "artifacts/security/manual-dast-after.json"
+                   },
+                   {
+                       "name":  "Automated DAST (OWASP ZAP 2.17.1)",
+                       "category":  "DAST",
+                       "status":  "NOT_APPLICABLE",
+                       "details":  "Opt-in bounded scan (~3 min); pass -IncludeZap to re-run (latest verified report: artifacts/security/zap-after.json, 0 High/Med/Low).",
+                       "artifact":  "artifacts/security/zap-after.json"
+                   },
+                   {
+                       "name":  "Load Experiment (k6 50 VUs x 3)",
+                       "category":  "Load",
+                       "status":  "NOT_APPLICABLE",
+                       "details":  "Opt-in bounded experiment (~95 s); pass -IncludeLoad to re-run (latest verified reports: artifacts/load/k6-run{1,2,3}.json, 0% errors, p95=9.41-10.18 ms).",
+                       "artifact":  "artifacts/load/load-resources.json"
+                   }
+               ]
+}

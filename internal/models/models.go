@@ -49,6 +49,7 @@ type HopInfo struct {
 	StatusText     string              `json:"status_text"`
 	RedirectType   string              `json:"redirect_type,omitempty"` // "http_3xx", "meta_refresh", ""
 	Location       string              `json:"location,omitempty"`
+	Explanation    string              `json:"explanation,omitempty"`
 	Headers        map[string][]string `json:"headers"`
 	TLS            *TLSInfo            `json:"tls,omitempty"`
 	ResponseTimeMs int64               `json:"response_time_ms"`
